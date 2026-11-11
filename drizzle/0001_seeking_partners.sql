@@ -1,0 +1,1 @@
+ALTER TABLE `reservation` ADD `seeking_partners` integer DEFAULT false NOT NULL;

@@ -1,0 +1,308 @@
+/*
+ * Per-list themes. `.theme-<name>` overrides colour/font tokens (also used for the
+ * swatches in the settings modal); `.list-theme.theme-<name>` adds page decoration.
+ */
+@import '@fontsource/mountains-of-christmas/700.css';
+@import '@fontsource-variable/fredoka';
+@import '@fontsource-variable/cormorant-garamond';
+@import '@fontsource-variable/quicksand';
+@import '@fontsource-variable/open-sans';
+@import '@fontsource-variable/lora';
+@import '@fontsource-variable/caveat';
+
+/* ---------- Jul ---------- */
+.theme-jul {
+	--display: 'Mountains of Christmas', 'Nunito Variable', serif;
+	--bg-glow: #0f3b2b;
+	--accent: #e8434f;
+	--accent-strong: #c92f3b;
+	--accent-ink: #ffffff;
+	--gold: #f2c14e;
+}
+[data-theme='light'] .theme-jul {
+	--bg-glow: #dcefe4;
+	--accent: #c62f3b;
+	--accent-strong: #a6212c;
+	--gold: #a87a09;
+}
+.theme-jul h1,
+.theme-jul h2,
+.theme-jul .font-display {
+	font-weight: 700;
+	letter-spacing: 0.01em;
+}
+
+/* ---------- Bursdag ---------- */
+.theme-bursdag {
+	--display: 'Fredoka Variable', 'Nunito Variable', sans-serif;
+	--bg-glow: #3b1d5e;
+	--accent: #ff9f1c;
+	--accent-strong: #f08700;
+	--accent-ink: #2a1400;
+	--gold: #ffd23f;
+}
+[data-theme='light'] .theme-bursdag {
+	--bg-glow: #ffefd2;
+	--accent: #e8590c;
+	--accent-strong: #c94a06;
+	--accent-ink: #ffffff;
+	--gold: #b8860b;
+}
+
+/* ---------- Bryllup ---------- */
+.theme-bryllup {
+	--display: 'Cormorant Garamond Variable', Georgia, serif;
+	--bg-glow: #3b3226;
+	--accent: #d9b779;
+	--accent-strong: #c9a35e;
+	--accent-ink: #2a2010;
+	--gold: #e8cf9c;
+}
+[data-theme='light'] .theme-bryllup {
+	--bg-glow: #f5ecdc;
+	--accent: #a8823f;
+	--accent-strong: #8c6a2c;
+	--accent-ink: #ffffff;
+	--gold: #8c6a2c;
+}
+.theme-bryllup h1,
+.theme-bryllup h2,
+.theme-bryllup h3,
+.theme-bryllup .font-display {
+	font-weight: 600;
+	letter-spacing: 0.01em;
+}
+
+/* ---------- Dåp / konfirmasjon ---------- */
+.theme-dap {
+	--display: 'Quicksand Variable', 'Nunito Variable', sans-serif;
+	--bg-glow: #1d3651;
+	--accent: #8ec5ff;
+	--accent-strong: #6bb2ff;
+	--accent-ink: #0b2038;
+	--gold: #f3d9a4;
+}
+[data-theme='light'] .theme-dap {
+	--bg-glow: #e3effb;
+	--accent: #3a7bc8;
+	--accent-strong: #2c64a8;
+	--accent-ink: #ffffff;
+	--gold: #a07a2c;
+}
+
+/* ---------- Page decoration ----------
+ * The list is its own stacking context so the glow/decoration layers (z-index -1) sit above
+ * the body's background instead of behind it. */
+.list-theme {
+	position: relative;
+	isolation: isolate;
+}
+.list-theme::before {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background: radial-gradient(1100px 520px at 50% -8%, var(--bg-glow), transparent 65%);
+}
+
+/* Snow */
+.list-theme.theme-jul::after,
+.list-theme.deco-snow::after {
+	content: '';
+	position: fixed;
+	inset: -100px 0 0 0;
+	z-index: -1;
+	pointer-events: none;
+	opacity: 0.55;
+	background-image:
+		radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 51%),
+		radial-gradient(3px 3px at 80px 120px, #fff 50%, transparent 51%),
+		radial-gradient(2px 2px at 150px 60px, #fff 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 200px 180px, #fff 50%, transparent 51%),
+		radial-gradient(2.5px 2.5px at 260px 90px, #fff 50%, transparent 51%);
+	background-size: 300px 220px;
+	animation: snow 22s linear infinite;
+}
+[data-theme='light'] .list-theme.theme-jul::after,
+[data-theme='light'] .list-theme.deco-snow::after {
+	opacity: 0.9;
+	filter: drop-shadow(0 0 1px #9fb8c9);
+}
+@keyframes snow {
+	to {
+		background-position: 40px 220px;
+	}
+}
+
+/* Confetti */
+.list-theme.theme-bursdag::after,
+.list-theme.deco-confetti::after {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	opacity: 0.35;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg%3E%3Crect x='20' y='30' width='10' height='4' rx='1' fill='%23ff6b9a' transform='rotate(25 25 32)'/%3E%3Crect x='120' y='20' width='10' height='4' rx='1' fill='%23ffd23f' transform='rotate(-30 125 22)'/%3E%3Crect x='190' y='90' width='10' height='4' rx='1' fill='%235ee0b5' transform='rotate(60 195 92)'/%3E%3Ccircle cx='70' cy='140' r='3' fill='%238ec5ff'/%3E%3Crect x='150' y='170' width='10' height='4' rx='1' fill='%23ff9f1c' transform='rotate(10 155 172)'/%3E%3Ccircle cx='30' cy='210' r='2.5' fill='%23ffd23f'/%3E%3Crect x='90' y='80' width='8' height='3' rx='1' fill='%23b57bff' transform='rotate(-50 94 82)'/%3E%3C/g%3E%3C/svg%3E");
+	background-size: 240px 240px;
+}
+
+/* Bunting strip above the list header */
+.list-theme .theme-banner {
+	display: none;
+	height: 26px;
+	margin-bottom: 0.75rem;
+}
+.list-theme.theme-bursdag .theme-banner,
+.list-theme.deco-bunting .theme-banner {
+	display: block;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='26'%3E%3Cpath d='M0 2 Q60 10 120 2' stroke='%23bba' fill='none'/%3E%3Cpath d='M6 3 L18 24 L30 5Z' fill='%23ff6b9a'/%3E%3Cpath d='M36 6 L48 26 L60 7Z' fill='%23ffd23f'/%3E%3Cpath d='M66 7 L78 26 L90 6Z' fill='%235ee0b5'/%3E%3Cpath d='M96 5 L108 24 L120 3Z' fill='%238ec5ff'/%3E%3C/svg%3E")
+		repeat-x;
+}
+.list-theme.theme-jul .theme-banner,
+.list-theme.deco-lights .theme-banner {
+	display: block;
+	height: 22px;
+	background:
+		radial-gradient(circle at 10px 14px, #e8434f 5px, transparent 6px),
+		radial-gradient(circle at 34px 14px, #f2c14e 5px, transparent 6px),
+		radial-gradient(circle at 58px 14px, #3fb27f 5px, transparent 6px),
+		radial-gradient(circle at 82px 14px, #6bb2ff 5px, transparent 6px),
+		linear-gradient(transparent 7px, #3a5a40 7px, #3a5a40 8px, transparent 8px);
+	background-size: 96px 22px;
+	animation: twinkle 3s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+	to {
+		filter: brightness(1.35) saturate(1.2);
+	}
+}
+.list-theme.theme-bryllup .theme-banner,
+.list-theme.theme-dap .theme-banner,
+.list-theme.deco-line .theme-banner {
+	display: block;
+	height: 1px;
+	margin: 0 0 1.25rem;
+	background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+.list-theme.theme-bryllup .card,
+.list-theme.theme-dap .card {
+	border-radius: 1.25rem;
+	box-shadow: 0 18px 40px -26px color-mix(in oklab, var(--accent) 60%, black);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.list-theme.theme-jul::after,
+	.list-theme.theme-jul .theme-banner,
+	.list-theme.deco-snow::after,
+	.list-theme.deco-lights .theme-banner {
+		animation: none;
+	}
+}
+
+/* Decorative fonts are for headings; item titles stay readable. */
+.theme-jul h3 {
+	font-family: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+}
+
+/* Decorative fonts are for headings; item titles stay readable. */
+.theme-jul h3 {
+	font-family: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+}
+
+/* OLED keeps each theme's colours and fonts but drops the background glow. */
+[data-theme='oled'] .list-theme::before {
+	display: none;
+}
+[data-theme='oled'] .list-theme {
+	--bg-glow: #000;
+}
+
+/* A font chosen in the list settings overrides the theme's own (see src/lib/fonts.ts). */
+.list-theme.has-font h1,
+.list-theme.has-font h2,
+.list-theme.has-font h3,
+.list-theme.has-font .font-display {
+	font-family: var(--list-font);
+	letter-spacing: normal;
+}
+.list-theme.has-body-font {
+	font-family: var(--list-font);
+}
+
+/* ---------- User theme packs ----------
+ * Values arrive as fixed custom properties (--pack-*) holding validated #rrggbb colours;
+ * see src/lib/themepack.ts. Nothing else from a pack reaches CSS. */
+.theme-pack {
+	--accent: var(--pack-accent-dark);
+	--accent-strong: color-mix(in oklab, var(--pack-accent-dark) 85%, white);
+	--accent-ink: var(--pack-ink-dark);
+	--bg-glow: var(--pack-glow-dark);
+	--gold: color-mix(in oklab, var(--pack-accent-dark) 45%, #ffc65c);
+}
+[data-theme='light'] .theme-pack,
+.theme-pack[data-theme='light'] {
+	--accent: var(--pack-accent-light);
+	--accent-strong: color-mix(in oklab, var(--pack-accent-light) 85%, black);
+	--accent-ink: var(--pack-ink-light);
+	--bg-glow: var(--pack-glow-light);
+	--gold: color-mix(in oklab, var(--pack-accent-light) 45%, #a8780a);
+}
+/* A preview in an explicit mode wins over the page's own mode. */
+.theme-pack[data-theme='dark'] {
+	--accent: var(--pack-accent-dark);
+	--accent-strong: color-mix(in oklab, var(--pack-accent-dark) 85%, white);
+	--accent-ink: var(--pack-ink-dark);
+	--bg-glow: var(--pack-glow-dark);
+}
+/* Previews keep their decorations inside the box instead of covering the page. */
+.pack-preview.pack-preview.list-theme::before,
+.pack-preview.pack-preview.list-theme::after,
+.pack-preview.pack-preview .pack-background {
+	position: absolute;
+	z-index: -1;
+}
+.pack-preview .theme-banner {
+	margin-bottom: 0.5rem;
+}
+
+.pack-background {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background-size: cover;
+	background-position: center;
+	opacity: var(--pack-bg-opacity, 0.18);
+}
+[data-theme='oled'] .pack-background {
+	opacity: calc(var(--pack-bg-opacity, 0.18) * 0.6);
+}
+
+/* Hearts */
+.list-theme.deco-hearts::after {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	opacity: 0.22;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M40 52c-6-10-22-6-20 6 2 10 20 20 20 20s18-10 20-20c2-12-14-16-20-6z' fill='%23ff6b9a'/%3E%3Cpath d='M118 112c-4-7-15-4-14 4 1 7 14 14 14 14s13-7 14-14c1-8-10-11-14-4z' fill='%23ff9fbf'/%3E%3C/svg%3E");
+	background-size: 160px 160px;
+}
+/* Stars */
+.list-theme.deco-stars::after {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	opacity: 0.35;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M40 20l4 10 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z' fill='%23ffd23f'/%3E%3Cpath d='M130 110l3 7 7 1-5 5 2 7-7-4-7 4 2-7-5-5 7-1z' fill='%23ffe680'/%3E%3Ccircle cx='100' cy='40' r='2' fill='%23fff3b0'/%3E%3Ccircle cx='30' cy='140' r='1.5' fill='%23fff3b0'/%3E%3C/svg%3E");
+	background-size: 180px 180px;
+}

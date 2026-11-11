@@ -1,0 +1,150 @@
+# OpenGifts
+
+Self-hosted wishlists for families and friends, where gift reservations stay a surprise.
+
+Everyone keeps their own wishlists, browses the lists of the people in their families and
+quietly reserves gifts. **Whoever owns a list never sees what has been reserved**, and
+neither do signed-out visitors or people outside the family. OpenGifts collects no data
+beyond what people enter, has no tracking or ads, and runs on a single small server (a
+Raspberry Pi is plenty).
+
+The interface is available in **English** and **Norwegian**. Each person picks their
+language, and the site default is configurable.
+
+## Features
+
+- **Autofill from a link:** paste a shop link and the name, picture and price (or price range)
+  are filled in from the page.
+- **Any kind of wish:** things, experiences, favours or anything else. Optional price or
+  price range in several currencies, a quantity or “as many as you like”, a group-gift flag,
+  or “not reservable” for mere ideas.
+- **Reserving:** reserve alone or go in on a gift together (“Reserved by Kari and Ola”), hide
+  your name, ask the family for co-givers, and tick things off as bought under “My gifts”.
+- **Layouts:** grid, ranked (“most wanted first”), tiers and a pinboard with tile sizes;
+  drag and drop to reorder.
+- **Themes:** built-in list themes (Christmas, birthday, wedding, christening), a choice of
+  fonts, and user-made **theme packs** with colours, decoration and a background picture,
+  shared within the family.
+- **Families and groups:** people can belong to several families. Each family only sees its
+  own members and their lists. Invite links either join someone to your family or let them
+  start their own.
+- **Shared lists:** a couple's wedding list can have two owners, visible to both families.
+- **Occasions:** countdowns to birthdays, Christmas Eve and list dates; the next one in the
+  family is shown at the top.
+- **“New since last time”:** a notification bell for wishes others have added. It's built only
+  from when wishes were added, never from reservations.
+- **Import from Wishlistr:** bring a wishlist over from wishlistr.com, with a preview first.
+- **Light, dark and OLED** colour modes, remembered per device.
+
+Built with SvelteKit, SQLite (Drizzle ORM) and better-auth.
+
+## Self-hosting with Docker
+
+```sh
+git clone https://github.com/esp-l/OpenGifts.git
+cd OpenGifts
+cp .env.example .env    # set ORIGIN, BETTER_AUTH_SECRET and DEFAULT_LANGUAGE
+docker compose up -d --build
+```
+
+Then open the site and create the first account. The first account becomes the **admin** and
+starts the first family. You're taken to **Site setup**, where you enter who runs the site
+and an optional welcome message for new members (you can change it later under Settings).
+Invite everyone else from **Settings → Invite someone**.
+
+Everything the site stores lives in `./data` (`wishlist.db` and `uploads/`). To back up, copy
+that folder, or run `sqlite3 data/wishlist.db ".backup backup.db"` while it runs.
+
+### Configuration
+
+| Variable | Description |
+|---|---|
+| `ORIGIN` | The public address, e.g. `https://gifts.example.com` |
+| `BETTER_AUTH_SECRET` | Random secret for sessions: `openssl rand -base64 32` |
+| `DEFAULT_LANGUAGE` | `en` (default) or `nb`. Used until a visitor picks a language |
+| `TZ` | Time zone for birthdays and countdowns, e.g. `Europe/Oslo` (default `UTC`) |
+| `DATA_DIR` | Where the database and pictures are stored (`/data` in Docker) |
+| `BODY_SIZE_LIMIT` | Maximum upload size (`15M` in Docker) |
+
+### Reverse proxy
+
+Run it behind a TLS-terminating proxy (Caddy, nginx, Traefik) that forwards to port 3000.
+SvelteKit checks that form posts come from the same origin, and assumes `https` with the
+`Host` header, which is right behind a normal HTTPS proxy. If you serve it over plain `http`,
+set `PROTOCOL_HEADER=x-forwarded-proto` and have the proxy send that header.
+
+```
+gifts.example.com {
+	reverse_proxy localhost:3000
+}
+```
+
+Alternatively, a Cloudflare Tunnel or Tailscale works well for a server at home.
+
+### Forgotten passwords
+
+There is no email, so the admin resets passwords on the server:
+
+```sh
+docker compose exec opengifts node scripts/reset-password.mjs kari             # random password
+docker compose exec opengifts node scripts/reset-password.mjs kari newpassword # chosen password
+```
+
+## Privacy and security
+
+- Reservation data is assembled in one module (`src/lib/server/reservations.ts`). Owners,
+  co-owners, signed-out visitors and people outside the family get exactly the same page
+  data whether anything is reserved or not, and tests check this byte for byte.
+- Sign-up is invite-only. Link autofill refuses private and local network addresses.
+- A strict Content Security Policy only lets the site's own scripts run.
+- Theme packs are validated data (colours, fonts and decorations from fixed menus), never CSS.
+  Uploaded pictures are re-encoded, and SVG is rejected.
+
+## Languages
+
+All text lives in `src/lib/i18n/messages/`, with English and Norwegian side by side in each
+file. The Norwegian object must have exactly the same keys as the English one, so a missing
+translation is a type error (`pnpm check`).
+
+To add a language:
+
+1. Add its code to `LANGUAGES`, `LANGUAGE_NAMES` and `LOCALES` in `src/lib/i18n/core.ts`.
+2. Add a block for it next to `en` and `nb` in every file in `src/lib/i18n/messages/`.
+3. Allow it in `DEFAULT_LANGUAGE` in `src/env.ts`.
+
+## Demo data
+
+`pnpm seed:demo` creates a demo in `./demo-data`: seven people in two families, lists in every
+layout and theme, a shared wedding list, dated lists, and reservations of every kind. Add
+`--lang nb` for Norwegian content. Everyone's password is `demo1234`; log in as `kari`, `ola`,
+`ingrid`, `emil`, `åshild`, `jonas` or `per`.
+
+Run `pnpm dev:demo` and open http://localhost:5174 to browse it alongside a normal `pnpm dev`.
+To add the demo families to an existing database and make yourself a member:
+`pnpm seed:demo --data-dir ./data --join <your-username>`.
+
+## Development
+
+```sh
+pnpm install
+cp .env.example .env    # fill in BETTER_AUTH_SECRET
+pnpm dev
+```
+
+- `pnpm check`: type-check (including translations)
+- `pnpm test:unit`: unit tests (link parsing, prices, reservation privacy, families, occasions,
+  theme pack validation, translations)
+- `pnpm test:e2e`: browser tests of the invite → reserve → share flows
+  (`pnpm exec playwright install chromium` once)
+- `pnpm db:generate`: create a migration after changing `src/lib/server/db/schema.ts`.
+  Migrations run automatically on startup.
+
+## License
+
+[GNU AGPL-3.0](LICENSE), with one additional term: every instance must keep a visible
+attribution to OpenGifts with a link to https://github.com/esp-l/OpenGifts. The footer
+link on every page already does this, so don't remove it. In short:
+
+- You can host it for anyone, change it and share it.
+- If you run a modified version for others, you must offer them its source code.
+- Keep the OpenGifts link in the interface.

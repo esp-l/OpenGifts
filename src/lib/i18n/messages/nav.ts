@@ -1,0 +1,52 @@
+import { defineMessages } from '../core';
+
+export default defineMessages({
+	en: {
+		myLists: 'My lists',
+		family: 'Family',
+		myGifts: 'My gifts',
+		addWish: 'Add a wish',
+		newWish: 'New wish',
+		menu: 'Menu',
+		mainMenu: 'Main menu',
+		openSource: 'free and open source',
+		settings: 'Settings & invites',
+		signIn: 'Sign in',
+		signOut: 'Sign out',
+		close: 'Close',
+		language: 'Language',
+		theme: 'Theme',
+		themeLight: 'Light',
+		themeDark: 'Dark',
+		themeOled: 'OLED (pure black)',
+		themeButton: ({ current, next }: { current: string; next: string }) => `Theme: ${current}. Switch to ${next}`,
+		newSince: 'New since last time',
+		nothingNew: 'Nothing new in the last two weeks.',
+		addedWishes: ({ n }: { n: number }) => (n === 1 ? 'added a new wish to' : `added ${n} new wishes to`),
+		joined: ({ family }: { family: string }) => `joined ${family}`
+	},
+	nb: {
+		myLists: 'Mine lister',
+		family: 'Familien',
+		myGifts: 'Mine gaver',
+		addWish: 'Legg til et ønske',
+		newWish: 'Nytt ønske',
+		menu: 'Meny',
+		mainMenu: 'Hovedmeny',
+		openSource: 'fri og åpen kildekode',
+		settings: 'Innstillinger og invitasjoner',
+		signIn: 'Logg inn',
+		signOut: 'Logg ut',
+		close: 'Lukk',
+		language: 'Språk',
+		theme: 'Tema',
+		themeLight: 'Lyst',
+		themeDark: 'Mørkt',
+		themeOled: 'OLED (helt svart)',
+		themeButton: ({ current, next }) => `Tema: ${current}. Bytt til ${next}`,
+		newSince: 'Nytt siden sist',
+		nothingNew: 'Ingenting nytt de siste to ukene.',
+		addedWishes: ({ n }) => (n === 1 ? 'la til et nytt ønske i' : `la til ${n} nye ønsker i`),
+		joined: ({ family }) => `ble med i ${family}`
+	}
+});

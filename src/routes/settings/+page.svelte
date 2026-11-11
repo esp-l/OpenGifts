@@ -1,0 +1,233 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { Copy, Check, LogOut, Plus, Users, Home, Palette, Settings2 } from '@lucide/svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import WishlistrImport from '#lib/components/WishlistrImport.svelte';
+	import { useI18n } from '#lib/i18n/context.ts';
+	import { LOCALES } from '#lib/i18n/index.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	const i18n = useI18n();
+	const t = i18n.t;
+
+	let inviteKind = $state<'join' | 'new_family'>('join');
+	let copiedCode = $state<string | null>(null);
+	let avatarInput: HTMLInputElement | undefined = $state();
+	let avatarForm: HTMLFormElement | undefined = $state();
+
+	const inviteUrl = (code: string) => `${page.url.origin}/register?invite=${code}`;
+	async function copy(code: string) {
+		await navigator.clipboard.writeText(inviteUrl(code));
+		copiedCode = code;
+		setTimeout(() => (copiedCode = null), 1800);
+	}
+	const msg = (section: string) => (form && 'section' in form && form.section === section ? form : null);
+	const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(LOCALES[i18n.lang], { day: 'numeric', month: 'short' });
+</script>
+
+<svelte:head><title>{t('settings.title')} · OpenGifts</title></svelte:head>
+
+<h1 class="mb-8 text-3xl font-black">{t('settings.title')}</h1>
+
+<div class="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
+	<div class="grid content-start gap-8">
+		<!-- Profile -->
+		<section class="card p-6">
+			<h2 class="mb-4 text-lg font-extrabold">{t('settings.profile')}</h2>
+			<div class="mb-5 flex items-center gap-4">
+				<Avatar name={data.profile.name} image={data.profile.image} size={72} />
+				<form method="post" action="?/avatar" enctype="multipart/form-data" use:enhance bind:this={avatarForm} class="flex flex-wrap gap-2">
+					<input bind:this={avatarInput} type="file" name="avatar" accept="image/*" class="hidden" onchange={() => avatarForm?.requestSubmit()} />
+					<button type="button" class="btn-ghost text-xs" onclick={() => avatarInput?.click()}>{t('settings.changePicture')}</button>
+					{#if data.profile.image}<button name="remove" value="1" class="btn-quiet text-xs">{t('settings.remove')}</button>{/if}
+				</form>
+			</div>
+			{#if msg('avatar')?.message}<p class="mb-3 text-sm text-danger">{msg('avatar')?.message}</p>{/if}
+			<form method="post" action="?/profile" class="grid gap-4" use:enhance={() => async ({ update }) => update({ reset: false })}>
+				<label><span class="label">{t('settings.name')}</span><input class="input" name="name" required maxlength="60" value={data.profile.name} /></label>
+				<div class="grid gap-4 sm:grid-cols-2">
+					<label><span class="label">{t('settings.birthday')}</span><input class="input" type="date" name="birthday" value={data.profile.birthday ?? ''} /></label>
+					<label><span class="label">{t('settings.location')}</span><input class="input" name="location" maxlength="60" value={data.profile.location ?? ''} placeholder={t('settings.locationPlaceholder')} /></label>
+				</div>
+				<p class="text-xs text-muted">{t('settings.usernameEmail', { username: data.profile.username ?? '', email: data.profile.email })}</p>
+				{#if msg('profile')?.message}<p class="text-sm text-danger">{msg('profile')?.message}</p>{/if}
+				<button class="btn-primary justify-self-start">{#if msg('profile')?.ok}<Check size={16} /> {t('settings.saved')}{:else}{t('settings.save')}{/if}</button>
+			</form>
+		</section>
+
+		{#if data.isAdmin}
+			<a href="/admin" class="card flex items-center gap-3 p-5 hover:bg-surface-2 {data.siteConfigured ? '' : 'border-gold/60'}">
+				<span class="grid size-10 place-items-center rounded-xl bg-accent/15 text-accent"><Settings2 size={20} /></span>
+				<span class="flex-1">
+					<strong class="block">{t('settings.siteSetup')}</strong>
+					<span class="text-sm {data.siteConfigured ? 'text-muted' : 'font-semibold text-gold'}">
+						{data.siteConfigured ? t('settings.siteSetupText') : t('settings.siteSetupNeeded')}
+					</span>
+				</span>
+			</a>
+		{/if}
+
+		<!-- Theme packs -->
+		<a href="/theme-packs" class="card flex items-center gap-3 p-5 hover:bg-surface-2">
+			<span class="grid size-10 place-items-center rounded-xl bg-accent/15 text-accent"><Palette size={20} /></span>
+			<span class="flex-1">
+				<strong class="block">{t('settings.themePacks')}</strong>
+				<span class="text-sm text-muted">{t('settings.themePacksText')}</span>
+			</span>
+		</a>
+
+		<!-- Import -->
+		<section class="card p-6">
+			<h2 class="mb-1 text-lg font-extrabold">{t('importer.title')}</h2>
+			<p class="mb-4 text-sm text-muted">{t('importer.intro')}</p>
+			<WishlistrImport lists={data.importLists} hasAvatar={!!data.profile.image} />
+		</section>
+
+		<!-- Password -->
+		<section class="card p-6">
+			<h2 class="mb-4 text-lg font-extrabold">{t('settings.changePassword')}</h2>
+			<form method="post" action="?/password" class="grid gap-4" use:enhance>
+				<label><span class="label">{t('settings.currentPassword')}</span><input class="input" type="password" name="currentPassword" autocomplete="current-password" required /></label>
+				<label><span class="label">{t('settings.newPassword')}</span><input class="input" type="password" name="newPassword" autocomplete="new-password" minlength="8" required /></label>
+				{#if msg('password')?.message}<p class="text-sm text-danger">{msg('password')?.message}</p>{/if}
+				{#if msg('password')?.ok}<p class="text-sm text-mint">{t('settings.passwordChanged')}</p>{/if}
+				<button class="btn-ghost justify-self-start">{t('settings.changePassword')}</button>
+			</form>
+		</section>
+	</div>
+
+	<div class="grid content-start gap-8">
+		<!-- Families -->
+		<section class="card p-6">
+			<h2 class="mb-1 text-lg font-extrabold">{t('settings.families')}</h2>
+			<p class="mb-4 text-sm text-muted">{t('settings.familiesText')}</p>
+			<ul class="mb-4 grid gap-2">
+				{#each data.families as f (f.id)}
+					<li class="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3">
+						{#if f.role === 'admin'}
+							<form method="post" action="?/renameFamily" use:enhance={() => async ({ update }) => update({ reset: false })} class="flex min-w-0 flex-1 gap-2">
+								<input type="hidden" name="familyId" value={f.id} />
+								<input class="input py-1.5" name="name" value={f.name} maxlength="60" aria-label={t('settings.familyName')} />
+								<button class="btn-quiet px-2 text-xs">{t('settings.save')}</button>
+							</form>
+						{:else}
+							<strong class="min-w-0 flex-1 truncate">{f.name}</strong>
+						{/if}
+						<span class="chip"><Users size={12} /> {f.memberCount}</span>
+						<form
+							method="post"
+							action="?/leaveFamily"
+							use:enhance={({ cancel }) => {
+								if (!confirm(t('settings.confirmLeave', { name: f.name }))) cancel();
+							}}
+						>
+							<input type="hidden" name="familyId" value={f.id} />
+							<button class="btn-quiet px-2 text-xs" title={t('settings.leaveFamily')}><LogOut size={14} /></button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+			<form method="post" action="?/createFamily" use:enhance class="flex gap-2">
+				<input class="input" name="name" placeholder={t('settings.newFamilyPlaceholder')} maxlength="60" required />
+				<button class="btn-ghost shrink-0"><Plus size={16} /> {t('settings.create')}</button>
+			</form>
+			{#if msg('families')?.message}<p class="mt-2 text-sm text-danger">{msg('families')?.message}</p>{/if}
+		</section>
+
+		<!-- Invites -->
+		<section class="card p-6">
+			<h2 class="mb-1 text-lg font-extrabold">{t('settings.invite')}</h2>
+			<p class="mb-4 text-sm text-muted">{t('settings.inviteText')}</p>
+			<form method="post" action="?/createInvite" use:enhance class="grid gap-4">
+				<div class="grid gap-2 sm:grid-cols-2">
+					<label class="flex items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
+						<input type="radio" name="kind" value="join" bind:group={inviteKind} class="mt-1 accent-[var(--accent)]" />
+						<span><strong class="flex items-center gap-1"><Users size={14} /> {t('settings.joinOurs')}</strong>
+							<span class="text-muted">{t('settings.joinOursText')}</span></span
+						>
+					</label>
+					<label class="flex items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
+						<input type="radio" name="kind" value="new_family" bind:group={inviteKind} class="mt-1 accent-[var(--accent)]" />
+						<span><strong class="flex items-center gap-1"><Home size={14} /> {t('settings.startOwn')}</strong>
+							<span class="text-muted">{t('settings.startOwnText')}</span></span
+						>
+					</label>
+				</div>
+				<div class="grid gap-4 sm:grid-cols-3">
+					{#if inviteKind === 'join'}
+						<label>
+							<span class="label">{t('settings.family')}</span>
+							<select class="input" name="familyId">
+								{#each data.families as f (f.id)}<option value={f.id}>{f.name}</option>{/each}
+							</select>
+						</label>
+					{/if}
+					<label>
+						<span class="label">{t('settings.uses')}</span>
+						<select class="input" name="maxUses">
+							<option value="1">{t('settings.once')}</option>
+							<option value="5">{t('settings.times', { n: 5 })}</option>
+							<option value="20">{t('settings.times', { n: 20 })}</option>
+						</select>
+					</label>
+					<label>
+						<span class="label">{t('settings.expires')}</span>
+						<select class="input" name="expires">
+							<option value="7">{t('settings.inWeek')}</option>
+							<option value="30">{t('settings.inMonth')}</option>
+							<option value="0">{t('settings.never')}</option>
+						</select>
+					</label>
+				</div>
+				{#if msg('invites')?.message}<p class="text-sm text-danger">{msg('invites')?.message}</p>{/if}
+				<button class="btn-primary justify-self-start" disabled={inviteKind === 'join' && data.families.length === 0}>
+					<Plus size={16} /> {t('settings.makeInvite')}
+				</button>
+			</form>
+
+			{#if data.invites.length}
+				<ul class="mt-6 grid gap-2">
+					{#each data.invites as inv (inv.code)}
+						<li
+							class="flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm {inv.active ? 'border-line' : 'border-line/50 opacity-50'} {form &&
+							'created' in form &&
+							form.created === inv.code
+								? 'border-accent! bg-accent/5'
+								: ''}"
+						>
+							<span class="min-w-0 flex-1">
+								<strong class="block">{inv.kind === 'join' ? t('settings.inviteJoin', { family: inv.familyName ?? t('settings.theFamily') }) : t('settings.inviteStart')}</strong>
+								<span class="text-xs text-muted">
+									{t('settings.used', { n: inv.uses, max: inv.maxUses })}{#if inv.expiresAt}{t('settings.expiresOn', { date: fmtDate(inv.expiresAt) })}{/if}{#if !inv.active}{t('settings.inactive')}{/if}
+								</span>
+							</span>
+							{#if inv.active}
+								<input
+									class="input order-last basis-full py-1.5 font-mono text-xs"
+									readonly
+									value={inviteUrl(inv.code)}
+									aria-label={t('settings.inviteLink')}
+									onfocus={(e) => e.currentTarget.select()}
+								/>
+							{/if}
+							{#if inv.active}
+								<button class="btn-ghost px-3 py-1.5 text-xs" onclick={() => copy(inv.code)}>
+									{#if copiedCode === inv.code}<Check size={14} /> {t('settings.copied')}{:else}<Copy size={14} /> {t('settings.copyLink')}{/if}
+								</button>
+								<form method="post" action="?/revokeInvite" use:enhance>
+									<input type="hidden" name="code" value={inv.code} />
+									<button class="btn-quiet px-2 py-1.5 text-xs">{t('settings.revoke')}</button>
+								</form>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if data.joined.length}
+				<p class="mt-4 text-xs text-muted">{t('settings.joinedVia', { names: data.joined.map((j) => j.name).join(', ') })}</p>
+			{/if}
+		</section>
+	</div>
+</div>

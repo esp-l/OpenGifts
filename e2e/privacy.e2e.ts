@@ -1,0 +1,196 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+test.describe.configure({ mode: 'serial' });
+
+async function register(
+	browser: Browser,
+	opts: { invite?: string; name: string; username: string; family?: string; layout?: string }
+) {
+	const ctx = await browser.newContext();
+	const page = await ctx.newPage();
+	await page.goto(opts.invite ?? '/register');
+	await page.getByLabel('Navnet ditt').fill(opts.name);
+	await page.getByLabel('Brukernavn').fill(opts.username);
+	await page.getByLabel('E-post').fill(`${opts.username}@example.com`);
+	await page.getByLabel('Passord').fill('passord123');
+	if (opts.family) await page.getByLabel('Navn på familien').fill(opts.family);
+	await page.getByRole('button', { name: 'Opprett konto' }).click();
+	// The very first account sets up the site; everyone then picks a layout.
+	await page.waitForURL(/\/(admin|welcome)/);
+	if (page.url().includes('/admin')) {
+		await page.getByLabel('Driftes av').fill('Testfamilien');
+		await page.getByRole('button', { name: 'Lagre og fortsett' }).click();
+		await page.waitForURL('**/welcome');
+		await expect(page.getByText('Denne siden driftes av Testfamilien.')).toBeVisible();
+	}
+	if (opts.layout) await page.getByText(opts.layout, { exact: true }).click();
+	await page.getByRole('button', { name: /Fortsett/ }).click();
+	await page.waitForURL(`**/u/${opts.username}/**`);
+	await page.keyboard.press('Escape'); // close the "Nytt ønske" dialog it opens with
+	return page;
+}
+
+async function login(browser: Browser, username: string, button = 'Logg inn') {
+	const page = await (await browser.newContext()).newPage();
+	await page.goto('/login');
+	await page.getByLabel('Brukernavn eller e-post').fill(username);
+	await page.getByLabel('Passord').fill('passord123');
+	await page.getByRole('button', { name: button }).click();
+	await page.waitForURL(`**/u/${username}/**`);
+	return page;
+}
+
+async function createInvite(page: Page, kind: 'join' | 'new_family' = 'join') {
+	await page.goto('/settings');
+	if (kind === 'new_family') await page.getByLabel('Start din egen familie').check();
+	await page.getByRole('button', { name: 'Lag invitasjonslenke' }).click();
+	const link = page.getByLabel('Invitasjonslenke').first();
+	await expect(link).toBeVisible();
+	return new URL(await link.inputValue()).pathname + new URL(await link.inputValue()).search;
+}
+
+const listText = (page: Page) => page.locator('main').innerText();
+
+test('reservations stay hidden from the owner and from visitors', async ({ browser }) => {
+	const mor = await register(browser, { name: 'Mor', username: 'mor', family: 'Familien Test' });
+	const kari = await register(browser, { invite: await createInvite(mor), name: 'Kari', username: 'kari' });
+	const ola = await register(browser, { invite: await createInvite(mor), name: 'Ola', username: 'ola' });
+
+	// Mor adds a wish by hand.
+	await mor.goto('/u/mor');
+	await mor.getByRole('button', { name: 'Nytt ønske' }).first().click();
+	await mor.getByLabel('Hva ønsker du deg?').fill('Strikkepinner');
+	await mor.getByPlaceholder('f.eks. 499').fill('249');
+	await mor.getByRole('button', { name: 'Legg til', exact: true }).click();
+	await expect(mor.getByRole('heading', { name: 'Strikkepinner' })).toBeVisible();
+	const ownerBefore = await listText(mor);
+
+	const anon = await (await browser.newContext()).newPage();
+	await anon.goto('/u/mor/onskeliste');
+	const anonBefore = await listText(anon);
+
+	// Kari reserves it.
+	await kari.goto('/u/mor/onskeliste');
+	await kari.getByRole('button', { name: 'Jeg kjøper denne' }).click();
+	await kari.getByLabel('Jeg vil gjerne dele denne gaven med noen').check();
+	await kari.getByLabel(/Melding til familien/).fill('Deler gjerne på to');
+	await kari.getByRole('button', { name: 'Reserver' }).click();
+	await expect(kari.getByText('Du kjøper denne')).toBeVisible();
+	await expect(kari.getByText('Søker medgivere: «Deler gjerne på to»')).toBeVisible();
+
+	// Ola sees Kari asking for help, also on "Mine gaver", and goes in on it.
+	await ola.goto('/gifts');
+	await expect(ola.getByText('Gaver som søker medgivere')).toBeVisible();
+	await ola.goto('/u/mor/onskeliste');
+	await expect(ola.getByText('Reservert', { exact: true })).toBeVisible();
+	await expect(ola.getByRole('button', { name: 'Kari', exact: true })).toBeVisible();
+	await expect(ola.getByText('«Deler gjerne på to»')).toBeVisible();
+	await expect(ola.getByText('Ca. 125 kr hver hvis du blir med')).toBeVisible();
+	await ola.getByRole('button', { name: 'Bli med Kari på gaven' }).click();
+	await ola.getByRole('button', { name: 'Ja, vi går sammen' }).click();
+	await expect(ola.getByText('Du og Kari kjøper denne')).toBeVisible();
+	await kari.reload();
+	await expect(kari.getByText('Du og Ola kjøper denne')).toBeVisible();
+
+	// The owner and the signed-out visitor see exactly what they saw before.
+	await mor.reload();
+	expect(await listText(mor)).toBe(ownerBefore);
+	await anon.reload();
+	expect(await listText(anon)).toBe(anonBefore);
+	expect(anonBefore).not.toMatch(/Reservert|kjøper denne|medgiver|Deler gjerne/);
+	expect(ownerBefore).not.toMatch(/medgiver|Deler gjerne/);
+
+	// Mor's bell shows nothing about it either; Kari's shows Mor's new wish.
+	await kari.goto('/gifts');
+	await expect(kari.getByText('sammen med Ola')).toBeVisible();
+});
+
+test('a shared wedding list has two owners who never see reservations', async ({ browser }) => {
+	// Runs after the first test: its admin invites Kari to start her own family.
+	const admin = await login(browser, 'mor');
+	const kari = await register(browser, { invite: await createInvite(admin, 'new_family'), name: 'Kari', username: 'karib', family: 'Familien B' });
+	const ola = await register(browser, { invite: await createInvite(kari), name: 'Ola', username: 'olab', layout: 'Nivåer' });
+	await expect(ola.getByText('Drømmegave').first()).toBeVisible();
+	const mor = await register(browser, { invite: await createInvite(kari), name: 'Mor', username: 'morb' });
+
+	// Kari creates a wedding list and makes Ola a co-owner.
+	await kari.goto('/u/karib');
+	await kari.getByRole('button', { name: 'Ny liste' }).click();
+	await kari.getByLabel('Navn').fill('Bryllup');
+	await kari.getByRole('button', { name: 'Opprett liste' }).click();
+	await kari.waitForURL('**/u/karib/bryllup');
+	await kari.getByRole('button', { name: 'Innstillinger for listen' }).click();
+	await kari.getByLabel('Velg person').selectOption({ label: 'Ola' });
+	await kari.getByRole('button', { name: 'Legg til eier' }).click();
+	await expect(kari.getByText('Felles liste for')).toBeVisible();
+
+	// Ola, as co-owner, adds a wish.
+	await ola.goto('/u/karib/bryllup');
+	await ola.getByRole('button', { name: 'Nytt ønske' }).first().click();
+	await ola.getByLabel('Hva ønsker du deg?').fill('Servise');
+	await ola.getByLabel(/Fellesgave/).check();
+	await ola.getByRole('button', { name: 'Legg til', exact: true }).click();
+	await expect(ola.getByRole('heading', { name: 'Servise' })).toBeVisible();
+	await expect(ola.getByRole('button', { name: /Jeg kjøper denne|Start fellesgaven/ })).toHaveCount(0);
+	await kari.reload();
+	const kariBefore = await listText(kari);
+	const olaBefore = await listText(ola);
+
+	await mor.goto('/u/karib/bryllup');
+	await expect(mor.getByText('Fellesgave', { exact: true })).toBeVisible();
+	await mor.getByRole('button', { name: 'Start fellesgaven' }).click();
+	await expect(mor.getByLabel('Jeg vil gjerne dele denne gaven med noen')).toBeChecked();
+	await mor.getByRole('button', { name: 'Reserver' }).click();
+	await expect(mor.getByText('Du kjøper denne')).toBeVisible();
+
+	await kari.reload();
+	await ola.reload();
+	expect(await listText(kari)).toBe(kariBefore);
+	expect(await listText(ola)).toBe(olaBefore);
+});
+
+test('a theme pack can be made, applied to a list and seen by the family', async ({ browser }) => {
+	const kari = await login(browser, 'karib');
+	await kari.goto('/theme-packs');
+	await kari.waitForLoadState('networkidle');
+	await kari.getByRole('button', { name: 'Ny temapakke' }).click();
+	await kari.getByLabel('Navn').fill('Havblå');
+	await kari.getByRole('button', { name: '🌊' }).click();
+	await kari.getByRole('button', { name: 'Lag temapakke' }).click();
+	await expect(kari.getByText('🌊 Havblå').first()).toBeVisible();
+	await kari.screenshot({ path: 'test-results/theme-packs.png', fullPage: true });
+
+	await kari.goto('/u/karib/bryllup');
+	await kari.waitForLoadState('networkidle');
+	await kari.getByRole('button', { name: 'Innstillinger for listen' }).click();
+	await kari.getByText('Havblå', { exact: true }).click();
+	await kari.getByRole('button', { name: 'Lagre', exact: true }).click();
+	await expect(kari.locator('.list-theme.theme-pack')).toBeVisible();
+
+	const mor = await login(browser, 'morb');
+	await mor.goto('/u/karib/bryllup');
+	const accent = await mor.locator('.list-theme').evaluate((el) => getComputedStyle(el).getPropertyValue('--accent').trim());
+	expect(accent).toBe('#5cc8d6'); // the default pack's dark-mode accent
+	await mor.screenshot({ path: 'test-results/pack-list.png', fullPage: true });
+});
+
+test('language can be switched before signing in and follows the account', async ({ browser }) => {
+	const page = await (await browser.newContext()).newPage();
+	await page.goto('/login');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('heading', { name: 'Velkommen tilbake' })).toBeVisible();
+	await page.getByRole('button', { name: 'English' }).first().click();
+	await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+	// Signing in saves the device's choice on the account (it had none yet).
+	await page.getByLabel('Username or email').fill('olab');
+	await page.getByLabel('Password').fill('passord123');
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.waitForURL('**/u/**');
+	await expect(page.getByRole('link', { name: 'My lists' }).first()).toBeAttached();
+
+	// A fresh device without the cookie still gets English for this user.
+	const other = await login(browser, 'olab', 'Logg inn');
+	await expect(other.locator('html')).toHaveAttribute('lang', 'en');
+});

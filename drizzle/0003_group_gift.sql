@@ -1,0 +1,1 @@
+ALTER TABLE `item` ADD `group_gift` integer DEFAULT false NOT NULL;

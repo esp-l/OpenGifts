@@ -1,0 +1,167 @@
+@import 'tailwindcss';
+
+/* Only devices with a real hover-capable pointer (mouse/trackpad). Touch screens, including
+   iPads, never match, so hover-revealed controls stay visible there. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, [data-theme='oled'], [data-theme='oled'] *));
+
+:root,
+[data-theme='dark'] {
+	/* Himmelblå: sky-blue accent on blue-tinted neutrals (hue 208). */
+	--bg: #10171e;
+	--bg-glow: #182a39;
+	--surface: #18222a;
+	--surface-2: #212c36;
+	--surface-3: #2a3641;
+	--border: #2e3c48;
+	--text: #eef3f6;
+	--muted: #a8b3bd;
+	--accent: #68b8ff;
+	--accent-strong: #8cc8ff;
+	--accent-ink: #04203a;
+	--gold: #ffc65c;
+	--silver: #cfd6e4;
+	--bronze: #e49a6a;
+	--mint: #5ee0b5;
+	--mint-ink: #0c2a20;
+	--danger: #ff6b6b;
+	--image-bg: #ffffff;
+	--display: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+	color-scheme: dark;
+}
+
+[data-theme='light'] {
+	--bg: #f5f8fa;
+	--bg-glow: #e1ebf4;
+	--surface: #ffffff;
+	--surface-2: #ebf0f4;
+	--surface-3: #dfe6ec;
+	--border: #d7dee5;
+	--text: #17222b;
+	--muted: #5a6772;
+	--accent: #1a6fb5;
+	--accent-strong: #145a94;
+	--accent-ink: #ffffff;
+	--gold: #c98a12;
+	--silver: #7b8494;
+	--bronze: #b5642f;
+	--mint: #138a65;
+	--mint-ink: #ffffff;
+	--danger: #d33a3a;
+	--image-bg: #ffffff;
+	color-scheme: light;
+}
+
+/* OLED: true black so the pixels switch off, no glows, cards barely lifted off the background. */
+[data-theme='oled'] {
+	--bg: #000000;
+	--bg-glow: #000000;
+	--surface: #0b0d0e;
+	--surface-2: #151719;
+	--surface-3: #1e2124;
+	--border: #212427;
+	--text: #ececef;
+	--muted: #9a9ea3;
+	--accent: #68b8ff;
+	--accent-strong: #8cc8ff;
+	--accent-ink: #04203a;
+	--gold: #ffc65c;
+	--silver: #cfd6e4;
+	--bronze: #e49a6a;
+	--mint: #5ee0b5;
+	--mint-ink: #04150f;
+	--danger: #ff6b6b;
+	--image-bg: #ffffff;
+	color-scheme: dark;
+}
+[data-theme='oled'] body {
+	background: #000;
+}
+
+@theme inline {
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-surface-3: var(--surface-3);
+	--color-line: var(--border);
+	--color-ink: var(--text);
+	--color-muted: var(--muted);
+	--color-accent: var(--accent);
+	--color-accent-strong: var(--accent-strong);
+	--color-accent-ink: var(--accent-ink);
+	--color-gold: var(--gold);
+	--color-silver: var(--silver);
+	--color-bronze: var(--bronze);
+	--color-mint: var(--mint);
+	--color-mint-ink: var(--mint-ink);
+	--color-danger: var(--danger);
+	--color-image: var(--image-bg);
+	--font-display: var(--display);
+	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html {
+	background: var(--bg);
+	color: var(--text);
+}
+
+body {
+	min-height: 100dvh;
+	overflow-x: clip;
+	background:
+		radial-gradient(1200px 500px at 15% -10%, var(--bg-glow), transparent 60%),
+		radial-gradient(900px 400px at 110% 10%, color-mix(in oklab, var(--bg-glow) 60%, transparent), transparent 60%),
+		var(--bg);
+	background-attachment: fixed;
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+	font-family: var(--display);
+	letter-spacing: -0.01em;
+}
+
+@utility btn {
+	@apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+	@apply btn bg-accent text-accent-ink shadow-[0_6px_20px_-8px_var(--accent)] hover:bg-accent-strong;
+}
+@utility btn-ghost {
+	@apply btn border border-line bg-surface/60 text-ink hover:bg-surface-2;
+}
+@utility btn-quiet {
+	@apply btn text-muted hover:bg-surface-2 hover:text-ink;
+}
+@utility btn-danger {
+	@apply btn border border-danger/40 text-danger hover:bg-danger/10;
+}
+@utility icon-btn {
+	@apply inline-flex size-9 items-center justify-center rounded-xl border border-line bg-surface/70 text-muted transition hover:bg-surface-2 hover:text-ink;
+	&[aria-pressed='true'] {
+		@apply border-accent/60 bg-accent/15 text-accent;
+	}
+}
+@utility input {
+	@apply w-full rounded-xl border border-line bg-surface-2/60 px-3 py-2 text-ink placeholder:text-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/30 focus:outline-none;
+}
+@utility label {
+	@apply mb-1 block text-xs font-semibold tracking-wide text-muted uppercase;
+}
+@utility card {
+	@apply rounded-2xl border border-line bg-surface shadow-[0_10px_30px_-18px_rgb(0_0_0/0.6)];
+}
+@utility chip {
+	@apply inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink;
+}
+
+/* svelte-dnd-action drop target highlight */
+.dnd-zone-active {
+	outline: 2px dashed color-mix(in oklab, var(--accent) 60%, transparent);
+	outline-offset: 6px;
+	border-radius: 1rem;
+}

@@ -1,0 +1,21 @@
+services:
+  opengifts:
+    build: .
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./data:/data
+    environment:
+      # The public address people use, e.g. https://gifts.example.com
+      ORIGIN: ${ORIGIN:?set ORIGIN in .env}
+      # Language for visitors who haven't picked one: en or nb
+      DEFAULT_LANGUAGE: ${DEFAULT_LANGUAGE:-en}
+      # Birthdays and countdowns follow this time zone, e.g. Europe/Oslo
+      TZ: ${TZ:-UTC}
+      # openssl rand -base64 32
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      # Uncomment if you serve it over plain http (no TLS-terminating proxy) and
+      # have the proxy send X-Forwarded-Proto: http
+      # PROTOCOL_HEADER: x-forwarded-proto
+      # HOST_HEADER: x-forwarded-host

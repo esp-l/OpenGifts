@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="text-scale" content="scale" />
+		<meta name="theme-color" content="#10171e" />
+		<script nonce="%sveltekit.nonce%">
+			try {
+				// Older visits only saved localStorage; copy it into the cookie the server reads.
+				const t = localStorage.getItem('theme');
+				if (t && !document.cookie.includes('theme=')) {
+					document.cookie = 'theme=' + t + '; max-age=34560000; path=/; samesite=lax';
+				}
+				if (t === 'light' || t === 'dark' || t === 'oled') {
+					document.documentElement.dataset.theme = t;
+					document.querySelector('meta[name="theme-color"]')?.setAttribute('content', { light: '#f5f8fa', dark: '#10171e', oled: '#000000' }[t]);
+				}
+			} catch {}
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>
