@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 
 type Resolve = Parameters<Handle>[0]['resolve'];
 import { building } from '$app/env';
@@ -9,6 +9,11 @@ import { DEFAULT_LANGUAGE } from '$app/env/private';
 import { db } from '#lib/server/db/index.ts';
 import { user } from '#lib/server/db/schema.ts';
 import { isLang, type Lang } from '#lib/i18n/index.ts';
+import { startNightlyPriceRefresh } from '#lib/server/prices.ts';
+
+export const init: ServerInit = () => {
+	if (!building) startNightlyPriceRefresh();
+};
 
 const SECURITY_HEADERS: Record<string, string> = {
 	'X-Content-Type-Options': 'nosniff',

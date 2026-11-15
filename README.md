@@ -14,7 +14,10 @@ language, and the site default is configurable.
 ## Features
 
 - **Autofill from a link:** paste a shop link and the name, picture and price (or price range)
-  are filled in from the page.
+  are filled in from the page. A price read from the shop is checked again every night (between
+  03:00 and 06:00) and kept up to date, until you type a price yourself. A failed check or an
+  implausible reading (another currency, a drop below 40 % or a rise above 2.5×) keeps the
+  last good price.
 - **Any kind of wish:** things, experiences, favours or anything else. Optional price or
   price range in several currencies, a quantity or “as many as you like”, a group-gift flag,
   or “not reservable” for mere ideas.
@@ -34,6 +37,10 @@ language, and the site default is configurable.
 - **“New since last time”:** a notification bell for wishes others have added. It's built only
   from when wishes were added, never from reservations.
 - **Import from Wishlistr:** bring a wishlist over from wishlistr.com, with a preview first.
+  Reservations come along with the reserver's name and comment, still hidden from the owner;
+  anyone in the family can claim one as theirs (“This was me”) or clear it. An invite link can
+  also carry someone's Wishlistr list, so it's already imported when they sign up and they're
+  asked to review it.
 - **Light, dark and OLED** colour modes, remembered per device.
 
 Built with SvelteKit, SQLite (Drizzle ORM) and better-auth.
@@ -50,7 +57,8 @@ docker compose up -d --build
 Then open the site and create the first account. The first account becomes the **admin** and
 starts the first family. You're taken to **Site setup**, where you enter who runs the site
 and an optional welcome message for new members (you can change it later under Settings).
-Invite everyone else from **Settings → Invite someone**.
+Invite everyone else from **Settings → Invite someone**. Admins can make other people admins
+on the **Site setup** page.
 
 Everything the site stores lives in `./data` (`wishlist.db` and `uploads/`). To back up, copy
 that folder, or run `sqlite3 data/wishlist.db ".backup backup.db"` while it runs.

@@ -32,6 +32,7 @@ function itemView(i: Item) {
 		priceMin: i.priceMin,
 		priceMax: i.priceMax,
 		currency: i.currency,
+		priceAutoUpdate: i.priceAutoUpdate,
 		kind: i.kind,
 		quantity: i.quantity,
 		unlimited: i.unlimited,

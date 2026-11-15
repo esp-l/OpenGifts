@@ -65,7 +65,16 @@ export default defineMessages({
 		noOneLeft: 'There is no one else in the family to add.',
 		whoWith: ({ item }: { item: string }) => `Who are you going in with on “${item}”?`,
 		addExplain: 'They see the gift under “My gifts” and can change or leave the reservation.',
-		add: 'Add'
+		add: 'Add',
+		// imported reservations
+		importedBy: ({ name, source }: { name?: string; source: string }) => (name ? `Reserved by ${name} on ${source}` : `Reserved on ${source}`),
+		importedHint: 'Brought over when the list was imported. Was it you?',
+		claim: 'This was me',
+		claimTitle: 'Take over the reservation. It becomes yours, under “My gifts”',
+		clear: 'Clear',
+		clearTitle: 'Nobody here reserved it. Remove the reservation so the wish is free again',
+		confirmClear: 'Remove this reservation? The wish becomes free for anyone to reserve.',
+		importedNote: ({ name, source }: { name?: string; source: string }) => (name ? `From ${source}, reserved by ${name}` : `From ${source}`)
 	},
 	nb: {
 		iWillBuy: 'Jeg kjøper denne',
@@ -127,6 +136,14 @@ export default defineMessages({
 		noOneLeft: 'Det er ingen flere i familien å legge til.',
 		whoWith: ({ item }) => `Hvem går du sammen med om «${item}»?`,
 		addExplain: 'De ser gaven under «Mine gaver» og kan endre eller trekke seg fra reservasjonen.',
-		add: 'Legg til'
+		add: 'Legg til',
+		importedBy: ({ name, source }) => (name ? `Reservert av ${name} på ${source}` : `Reservert på ${source}`),
+		importedHint: 'Fulgte med da listen ble importert. Var det deg?',
+		claim: 'Det var meg',
+		claimTitle: 'Ta over reservasjonen. Den blir din, under «Mine gaver»',
+		clear: 'Fjern',
+		clearTitle: 'Ingen her reserverte den. Fjern reservasjonen så ønsket blir ledig igjen',
+		confirmClear: 'Fjerne denne reservasjonen? Ønsket blir ledig for alle å reservere.',
+		importedNote: ({ name, source }) => (name ? `Fra ${source}, reservert av ${name}` : `Fra ${source}`)
 	}
 });

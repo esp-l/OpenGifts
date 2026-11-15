@@ -3,14 +3,14 @@ import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import { db } from './db';
 import { item, tier, type Item, type TileSize, type Wishlist } from './db/schema';
 import { deleteImage } from './images';
-import { hasReservations } from './reservations';
+import { clearUnclaimedImports, hasReservations } from './reservations';
 import { endPosition } from './wishlists';
 
 export type ItemInput = Pick<
 	Item,
 	'title' | 'description' | 'url' | 'priceMin' | 'priceMax' | 'currency' | 'quantity' | 'tierId'
 > &
-	Partial<Pick<Item, 'kind' | 'unlimited' | 'reservable' | 'groupGift'>> & { imagePath?: string | null };
+	Partial<Pick<Item, 'kind' | 'unlimited' | 'reservable' | 'groupGift' | 'priceAutoUpdate'>> & { imagePath?: string | null };
 
 export function getOwnedItem(itemId: string, list: Wishlist) {
 	const it = db
@@ -57,6 +57,7 @@ export async function updateItem(list: Wishlist, existing: Item, data: ItemInput
  */
 export async function removeItem(existing: Item) {
 	if (hasReservations(existing.id)) {
+		clearUnclaimedImports(existing.id);
 		db.update(item).set({ archivedAt: new Date() }).where(eq(item.id, existing.id)).run();
 	} else {
 		db.delete(item).where(eq(item.id, existing.id)).run();

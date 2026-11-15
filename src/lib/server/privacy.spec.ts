@@ -295,3 +295,82 @@ describe('shared lists (co-owners)', () => {
 function listMyFamilyOf(u: { id: string }) {
 	return currentFamilyOf.get(u.id)!;
 }
+
+describe('imported reservations', () => {
+	it('hold the item, show name and comment to the family only, and can be claimed', async () => {
+		const { addImportedReservation, claimImported } = await import('./reservations');
+		newFamily();
+		const { u: owner, list } = makeUser('Benedikte');
+		const { u: elise } = makeUser('Elise');
+		const { u: espen } = makeUser('Espen');
+		const a = createItem(list, { title: 'Tannbørste', description: null, url: null, priceMin: null, priceMax: null, currency: 'NOK', quantity: 1, tierId: null });
+		const ownerBefore = JSON.stringify(buildWishlistView(owner, owner, list));
+		const anonBefore = JSON.stringify(buildWishlistView(null, owner, list));
+
+		addImportedReservation(a.id, { source: 'wishlistr', name: 'Elise', comment: 'Reserverer for min mor', reservedAt: new Date('2026-10-19T12:00:00Z') });
+
+		expect(JSON.stringify(buildWishlistView(owner, owner, list))).toBe(ownerBefore);
+		expect(JSON.stringify(buildWishlistView(null, owner, list))).toBe(anonBefore);
+
+		const seen = buildWishlistView(espen, owner, list).reservations![a.id];
+		expect(seen.reservedQty).toBe(1);
+		expect(seen.others[0]).toMatchObject({ people: null, unclaimed: true, imported: { source: 'wishlistr', name: 'Elise', comment: 'Reserverer for min mor' } });
+		expect(() => reserve(espen, a.id, {})).toThrow(/errors.alreadyReserved/);
+		expect(() => joinReservation(espen, seen.others[0].reservationId)).toThrow(/errors.claimFirst/);
+		expect(() => claimImported(owner, seen.others[0].reservationId)).toThrow(/errors.ownList/);
+
+		claimImported(elise, seen.others[0].reservationId);
+		const mine = buildWishlistView(elise, owner, list).reservations![a.id].mine!;
+		expect(mine).toMatchObject({ isReserver: true, imported: { name: 'Elise', comment: 'Reserverer for min mor' } });
+		expect(listMyGifts(elise)).toHaveLength(1);
+		expect(buildWishlistView(espen, owner, list).reservations![a.id].others[0]).toMatchObject({ unclaimed: false, people: [{ name: 'Elise' }] });
+		expect(() => claimImported(espen, mine.id)).toThrow(/errors.alreadyClaimed/);
+		expect(JSON.stringify(buildWishlistView(owner, owner, list))).toBe(ownerBefore);
+	});
+
+	it('can be cleared by anyone in the family, freeing the item', async () => {
+		const { addImportedReservation, clearImported } = await import('./reservations');
+		newFamily();
+		const { u: owner, list } = makeUser('Eier');
+		const { u: kari } = makeUser('KariC');
+		newFamily();
+		const { u: outsider } = makeUser('Utenfor');
+		const a = createItem(list, { title: 'Bok', description: null, url: null, priceMin: null, priceMax: null, currency: 'NOK', quantity: 1, tierId: null });
+		addImportedReservation(a.id, { source: 'wishlistr', name: null, comment: null, reservedAt: null });
+		const rid = buildWishlistView(kari, owner, list).reservations![a.id].others[0].reservationId;
+
+		expect(() => clearImported(outsider, rid)).toThrow(/errors.notFamily/);
+		clearImported(kari, rid);
+		expect(buildWishlistView(kari, owner, list).reservations![a.id]).toBeUndefined();
+		reserve(kari, a.id, {});
+		expect(listMyGifts(kari)).toHaveLength(1);
+	});
+
+	it('vanish with the item when the owner removes it before anyone claimed them', async () => {
+		const { addImportedReservation } = await import('./reservations');
+		newFamily();
+		const { u: owner, list } = makeUser('Fjerner');
+		const { u: kari } = makeUser('KariD');
+		const a = createItem(list, { title: 'Lampe', description: null, url: null, priceMin: null, priceMax: null, currency: 'NOK', quantity: 1, tierId: null });
+		addImportedReservation(a.id, { source: 'wishlistr', name: 'Elise', comment: null, reservedAt: null });
+		await removeItem(getOwnedItem(a.id, list)!);
+		expect(getOwnedItem(a.id, list)).toBeUndefined();
+		expect(buildWishlistView(kari, owner, list).reservations).toEqual({});
+	});
+});
+
+describe('site admins', () => {
+	it('can make others admin but never change their own rights', async () => {
+		const { setSiteAdmin, listUsersForAdmin } = await import('./site');
+		const { eq } = await import('drizzle-orm');
+		const { u: boss } = makeUser('Boss');
+		const { u: friend } = makeUser('Friend');
+		db.update(user).set({ isAdmin: true }).where(eq(user.id, boss.id)).run();
+
+		expect(setSiteAdmin(boss.id, friend.id, true)).toBe(true);
+		expect(listUsersForAdmin().find((u) => u.id === friend.id)?.isAdmin).toBe(true);
+		expect(setSiteAdmin(boss.id, boss.id, false)).toBe(false);
+		expect(setSiteAdmin(friend.id, boss.id, false)).toBe(true);
+		expect(listUsersForAdmin().find((u) => u.id === boss.id)?.isAdmin).toBe(false);
+	});
+});

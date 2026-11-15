@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { LayoutGrid, ListOrdered, Layers, StickyNote, ArrowRight, Info, Users } from '@lucide/svelte';
+	import { LayoutGrid, ListOrdered, Layers, StickyNote, ArrowRight, Info, Users, Download, TriangleAlert } from '@lucide/svelte';
 	import LayoutPreview from '#lib/components/LayoutPreview.svelte';
 	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
 	import WishlistrImport from '#lib/components/WishlistrImport.svelte';
@@ -63,10 +63,31 @@
 	<h1 class="mt-1 text-3xl font-black text-balance sm:text-4xl">{t('welcome.heading')}</h1>
 	<p class="mt-2 max-w-xl text-muted">{t('welcome.intro')}</p>
 
-	<details class="card mt-6 p-4 open:pb-5">
+	{#if data.imported && !data.imported.failed}
+		<section class="card mt-6 border-accent/50 p-5">
+			<h2 class="flex items-center gap-2 text-lg font-extrabold"><Download size={20} class="text-accent" /> {t('welcome.importedTitle', { who: data.imported.by })}</h2>
+			<p class="mt-2">{t('welcome.importedText', { who: data.imported.by, n: data.imported.imported, username: data.imported.username })}</p>
+			{#if data.imported.expected && data.imported.expected > data.imported.imported}
+				<p class="mt-2 flex gap-2 text-sm text-gold">
+					<TriangleAlert size={16} class="mt-0.5 shrink-0" />
+					{t('welcome.importedMissing', { expected: data.imported.expected, n: data.imported.imported })}
+				</p>
+			{/if}
+			<p class="mt-2 text-sm text-muted">{t('welcome.importedReview')}</p>
+			<a href={data.listHref} class="btn-primary mt-4">{t('welcome.importedOpen')} <ArrowRight size={16} /></a>
+		</section>
+	{/if}
+
+	<details class="card mt-6 p-4 open:pb-5" open={!!data.imported?.failed}>
 		<summary class="cursor-pointer font-extrabold">{t('welcome.importSummary')}</summary>
 		<div class="mt-4">
-			<WishlistrImport lists={data.importLists} hasAvatar={data.hasAvatar} />
+			{#if data.imported?.failed}
+				<p class="mb-3 flex gap-2 text-sm text-gold">
+					<TriangleAlert size={16} class="mt-0.5 shrink-0" />
+					{t('welcome.importFailed', { who: data.imported.by, username: data.imported.username })}
+				</p>
+			{/if}
+			<WishlistrImport lists={data.importLists} hasAvatar={data.hasAvatar} initialInput={data.imported?.failed ? data.imported.username : ''} />
 		</div>
 	</details>
 

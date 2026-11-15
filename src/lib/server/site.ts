@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { db } from './db';
-import { siteSetting } from './db/schema';
+import { siteSetting, user } from './db/schema';
 import type { Lang } from '#lib/i18n/index.ts';
 
 export interface SiteSettings {
@@ -44,4 +44,20 @@ export function saveSiteSettings(input: { operator: unknown; welcomeEn: unknown;
 			if (values[key]) db.insert(siteSetting).values({ key, value: values[key] }).run();
 		}
 	});
+}
+
+/** Everyone with an account, for the admin page. Site admins can make others admins. */
+export function listUsersForAdmin() {
+	return db
+		.select({ id: user.id, name: user.name, username: user.username, image: user.image, isAdmin: user.isAdmin })
+		.from(user)
+		.orderBy(asc(user.name))
+		.all()
+		.map((u) => ({ ...u, isAdmin: !!u.isAdmin }));
+}
+
+/** Grants or removes site admin. Nobody can remove their own, so there's always one admin left. */
+export function setSiteAdmin(actorId: string, userId: string, isAdmin: boolean) {
+	if (actorId === userId) return false;
+	return db.update(user).set({ isAdmin }).where(eq(user.id, userId)).run().changes > 0;
 }

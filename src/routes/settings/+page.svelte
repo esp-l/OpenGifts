@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import { Copy, Check, LogOut, Plus, Users, Home, Palette, Settings2 } from '@lucide/svelte';
+	import { Copy, Check, LogOut, Plus, Users, Home, Palette, Settings2, Download, LoaderCircle } from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import WishlistrImport from '#lib/components/WishlistrImport.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
@@ -13,6 +13,8 @@
 	const t = i18n.t;
 
 	let inviteKind = $state<'join' | 'new_family'>('join');
+	let inviteWishlistr = $state('');
+	let creatingInvite = $state(false);
 	let copiedCode = $state<string | null>(null);
 	let avatarInput: HTMLInputElement | undefined = $state();
 	let avatarForm: HTMLFormElement | undefined = $state();
@@ -140,7 +142,19 @@
 		<section class="card p-6">
 			<h2 class="mb-1 text-lg font-extrabold">{t('settings.invite')}</h2>
 			<p class="mb-4 text-sm text-muted">{t('settings.inviteText')}</p>
-			<form method="post" action="?/createInvite" use:enhance class="grid gap-4">
+			<form
+				method="post"
+				action="?/createInvite"
+				class="grid gap-4"
+				use:enhance={() => {
+					creatingInvite = true;
+					return async ({ update, result }) => {
+						await update({ reset: result.type === 'success' });
+						if (result.type === 'success') inviteWishlistr = '';
+						creatingInvite = false;
+					};
+				}}
+			>
 				<div class="grid gap-2 sm:grid-cols-2">
 					<label class="flex items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
 						<input type="radio" name="kind" value="join" bind:group={inviteKind} class="mt-1 accent-[var(--accent)]" />
@@ -166,11 +180,16 @@
 					{/if}
 					<label>
 						<span class="label">{t('settings.uses')}</span>
-						<select class="input" name="maxUses">
-							<option value="1">{t('settings.once')}</option>
-							<option value="5">{t('settings.times', { n: 5 })}</option>
-							<option value="20">{t('settings.times', { n: 20 })}</option>
-						</select>
+						{#if inviteWishlistr.trim()}
+							<input type="hidden" name="maxUses" value="1" />
+							<p class="input text-muted">{t('settings.once')}</p>
+						{:else}
+							<select class="input" name="maxUses">
+								<option value="1">{t('settings.once')}</option>
+								<option value="5">{t('settings.times', { n: 5 })}</option>
+								<option value="20">{t('settings.times', { n: 20 })}</option>
+							</select>
+						{/if}
 					</label>
 					<label>
 						<span class="label">{t('settings.expires')}</span>
@@ -181,9 +200,23 @@
 						</select>
 					</label>
 				</div>
+				<details class="rounded-xl border border-line p-3 text-sm" open={!!inviteWishlistr}>
+					<summary class="flex cursor-pointer items-center gap-1.5 font-semibold"><Download size={14} /> {t('settings.inviteImport')}</summary>
+					<p class="mt-2 text-muted">{t('settings.inviteImportText')}</p>
+					<div class="mt-3 grid gap-3 sm:grid-cols-2">
+						<label>
+							<span class="label">{t('settings.inviteForName')}</span>
+							<input class="input" name="forName" maxlength="60" placeholder={t('settings.inviteForNamePlaceholder')} />
+						</label>
+						<label>
+							<span class="label">{t('settings.inviteWishlistr')}</span>
+							<input class="input" name="wishlistr" maxlength="300" bind:value={inviteWishlistr} placeholder="wishlistr.com/…" />
+						</label>
+					</div>
+				</details>
 				{#if msg('invites')?.message}<p class="text-sm text-danger">{msg('invites')?.message}</p>{/if}
-				<button class="btn-primary justify-self-start" disabled={inviteKind === 'join' && data.families.length === 0}>
-					<Plus size={16} /> {t('settings.makeInvite')}
+				<button class="btn-primary justify-self-start" disabled={creatingInvite || (inviteKind === 'join' && data.families.length === 0)}>
+					{#if creatingInvite}<LoaderCircle size={16} class="animate-spin" />{:else}<Plus size={16} />{/if} {t('settings.makeInvite')}
 				</button>
 			</form>
 
@@ -198,7 +231,12 @@
 								: ''}"
 						>
 							<span class="min-w-0 flex-1">
-								<strong class="block">{inv.kind === 'join' ? t('settings.inviteJoin', { family: inv.familyName ?? t('settings.theFamily') }) : t('settings.inviteStart')}</strong>
+								<strong class="block"
+									>{#if inv.forName}{t('settings.inviteFor', { name: inv.forName })} · {/if}{inv.kind === 'join'
+										? t('settings.inviteJoin', { family: inv.familyName ?? t('settings.theFamily') })
+										: t('settings.inviteStart')}</strong
+								>
+								{#if inv.wishlistrUser}<span class="block text-xs text-accent">{t('settings.inviteWithList', { username: inv.wishlistrUser })}</span>{/if}
 								<span class="text-xs text-muted">
 									{t('settings.used', { n: inv.uses, max: inv.maxUses })}{#if inv.expiresAt}{t('settings.expiresOn', { date: fmtDate(inv.expiresAt) })}{/if}{#if !inv.active}{t('settings.inactive')}{/if}
 								</span>

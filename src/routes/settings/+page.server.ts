@@ -7,7 +7,8 @@ import { user } from '#lib/server/db/schema.ts';
 import { createFamily, familiesOf, leaveFamily, membership, renameFamily } from '#lib/server/families.ts';
 import { deleteImage, saveImageFromFile } from '#lib/server/images.ts';
 import { createInvite, joinedThrough, listInvites, revokeInvite } from '#lib/server/invites.ts';
-import { importTargets } from '#lib/server/import/run.ts';
+import { WishlistrError, importTargets } from '#lib/server/import/run.ts';
+import { fetchWishlistr, parseWishlistrInput } from '#lib/server/import/wishlistr.ts';
 import { errMsg, msg } from '#lib/server/i18n.ts';
 import { getSiteSettings } from '#lib/server/site.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -25,6 +26,8 @@ export const load: PageServerLoad = ({ locals }) => {
 			familyName,
 			uses: i.uses,
 			maxUses: i.maxUses,
+			forName: i.forName,
+			wishlistrUser: i.wishlistrUser,
 			expiresAt: i.expiresAt?.getTime() ?? null,
 			active: !i.revokedAt && i.uses < i.maxUses && (!i.expiresAt || i.expiresAt.getTime() > now)
 		})),
@@ -96,11 +99,26 @@ export const actions: Actions = {
 		if (kind === 'join' && !membership(familyId, locals.user.id))
 			return fail(400, { section: 'invites', message: msg('errors.chooseFamily') });
 		const days = Number(form.get('expires'));
+		// Optionally their Wishlistr list, imported for them when they sign up. Checked now,
+		// so a typo shows up here rather than as an empty list for the person invited.
+		const wishlistrRaw = str(form, 'wishlistr', 300);
+		let wishlistrUser: string | null = null;
+		if (wishlistrRaw) {
+			try {
+				wishlistrUser = parseWishlistrInput(wishlistrRaw);
+				await fetchWishlistr(wishlistrUser);
+			} catch (e) {
+				if (e instanceof WishlistrError) return fail(400, { section: 'invites', message: errMsg(e) });
+				throw e;
+			}
+		}
 		const invite = createInvite(locals.user.id, {
 			kind,
 			familyId: kind === 'join' ? familyId : null,
 			maxUses: Math.min(50, Math.max(1, Math.floor(Number(form.get('maxUses')) || 1))),
-			expiresInDays: days > 0 ? days : null
+			expiresInDays: days > 0 ? days : null,
+			forName: str(form, 'forName', 60) || null,
+			wishlistrUser
 		});
 		return { section: 'invites', ok: true, created: invite.code };
 	},

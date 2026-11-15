@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { LoaderCircle, PartyPopper } from '@lucide/svelte';
+	import { Download, LoaderCircle, PartyPopper } from '@lucide/svelte';
 	import { USERNAME_PATTERN } from '#lib/username.ts';
 	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
@@ -36,6 +36,12 @@
 				{t('auth.joinFamilyText', { who: data.invitedBy ?? t('auth.someone') })} <strong class="text-ink">{data.familyName}</strong>.
 			{/if}
 		</p>
+		{#if data.wishlistrUser}
+			<p class="mb-6 flex gap-2 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm">
+				<Download size={16} class="mt-0.5 shrink-0 text-accent" />
+				<span>{t('auth.wishlistrReady', { who: data.invitedBy ?? t('auth.someone'), username: data.wishlistrUser })}</span>
+			</p>
+		{/if}
 		<form
 			method="post"
 			class="card grid gap-4 p-6"
@@ -50,7 +56,7 @@
 			<input type="hidden" name="invite" value={data.code} />
 			<label>
 				<span class="label">{t('auth.yourName')}</span>
-				<input class="input" name="name" autocomplete="name" required value={form?.name ?? ''} placeholder={t('auth.yourNamePlaceholder')} />
+				<input class="input" name="name" autocomplete="name" required value={form?.name ?? data.forName ?? ''} placeholder={t('auth.yourNamePlaceholder')} />
 			</label>
 			<label>
 				<span class="label">{t('auth.username')}</span>
@@ -87,7 +93,7 @@
 			{#if form?.message}<p class="text-sm text-danger">{form.message}</p>{/if}
 			<button class="btn-primary py-2.5" disabled={busy}>
 				{#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}
-				{t('auth.createAccount')}
+				{busy && data.wishlistrUser ? t('auth.importingList') : t('auth.createAccount')}
 			</button>
 		</form>
 	{/if}

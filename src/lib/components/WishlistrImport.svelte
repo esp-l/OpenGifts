@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { Download, LoaderCircle, Check, ExternalLink, TriangleAlert } from '@lucide/svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
@@ -17,10 +18,11 @@
 
 	let {
 		lists,
-		hasAvatar = true
-	}: { lists: { id: string; title: string; isDefault: boolean; shared?: boolean }[]; hasAvatar?: boolean } = $props();
+		hasAvatar = true,
+		initialInput = ''
+	}: { lists: { id: string; title: string; isDefault: boolean; shared?: boolean }[]; hasAvatar?: boolean; initialInput?: string } = $props();
 
-	let input = $state('');
+	let input = $state(untrack(() => initialInput));
 	let loading = $state(false);
 	let importing = $state(false);
 	let error = $state<string | null>(null);

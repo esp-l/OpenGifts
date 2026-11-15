@@ -36,6 +36,9 @@
 	let priceMax = $state('');
 	let showRange = $state(false);
 	let currency = $state('NOK');
+	/** The price in the form is the one read from the link, so it can be kept up to date. */
+	let priceFromLink = $state(false);
+	let priceAutoUpdate = $state(false);
 	let quantity = $state(1);
 	let unlimited = $state(false);
 	let reservable = $state(true);
@@ -68,6 +71,8 @@
 		priceMax = toInputValue(item?.priceMax);
 		showRange = item?.priceMax != null;
 		currency = item?.currency ?? 'NOK';
+		priceFromLink = item?.priceAutoUpdate ?? false;
+		priceAutoUpdate = item?.priceAutoUpdate ?? false;
 		quantity = item?.quantity ?? 1;
 		unlimited = item?.unlimited ?? false;
 		reservable = item?.reservable ?? true;
@@ -129,13 +134,18 @@
 			};
 			fill('title', () => (title = data.shortTitle ?? data.title ?? title));
 			fill('description', () => (description = data.description ?? description));
+			let priceFilled = false;
 			fill('price', () => {
 				if (data.priceMin == null) return;
 				priceMin = toInputValue(data.priceMin);
 				priceMax = toInputValue(data.priceMax);
 				showRange = data.priceMax != null;
 				currency = data.currency && (CURRENCIES as readonly string[]).includes(data.currency) ? data.currency : 'NOK';
+				priceFilled = true;
 			});
+			// A new link: offer to follow its price only if that's the price now in the form.
+			priceFromLink = priceFilled;
+			priceAutoUpdate = priceFilled;
 			const own = item?.imagePath ? [item.imagePath] : [];
 			candidates = [...own, ...data.images.filter((i) => !own.includes(i))];
 			fill('image', () => {
@@ -149,6 +159,7 @@
 			if (found.length === 0) scrapeError = t('item.nothingFound');
 		} catch (e) {
 			scrapeError = t('item.fillYourself', { reason: (e as Error).message });
+			priceFromLink = priceAutoUpdate = false;
 		} finally {
 			scraping = false;
 		}
@@ -172,6 +183,12 @@
 		} catch {
 			formError = t('item.pressPaste');
 		}
+	}
+
+	/** Typing a price yourself means you chose it: stop following the shop's price. */
+	function onPriceEdited() {
+		touched.add('price');
+		priceAutoUpdate = false;
 	}
 
 	const shownImage = $derived(filePreview ?? (imageUrl || null));
@@ -353,17 +370,26 @@
 							inputmode="decimal"
 							placeholder={showRange ? t('item.from') : t('item.pricePlaceholder')}
 							bind:value={priceMin}
-							oninput={() => touched.add('price')}
+							oninput={onPriceEdited}
 						/>
 						{#if showRange}
 							<span class="text-muted">–</span>
-							<input class="input" name="priceMax" inputmode="decimal" placeholder={t('item.to')} bind:value={priceMax} oninput={() => touched.add('price')} />
+							<input class="input" name="priceMax" inputmode="decimal" placeholder={t('item.to')} bind:value={priceMax} oninput={onPriceEdited} />
 						{/if}
-						<select class="input w-22 shrink-0 px-2" name="currency" bind:value={currency}>
+						<select class="input w-22 shrink-0 px-2" name="currency" bind:value={currency} onchange={onPriceEdited}>
 							{#each CURRENCIES as c (c)}<option value={c}>{c}</option>{/each}
 						</select>
 					</div>
 					{#if pricePreview}<p class="mt-1 text-xs text-muted">{t('item.showsAs')} <strong class="text-ink">{pricePreview}</strong></p>{/if}
+					{#if priceFromLink && url.trim()}
+						<label class="mt-2 flex items-start gap-2 text-sm">
+							<input type="checkbox" name="priceAutoUpdate" bind:checked={priceAutoUpdate} class="mt-0.5 accent-[var(--accent)]" />
+							<span>
+								{t('item.priceAutoUpdate')}
+								<span class="block text-xs text-muted">{t('item.priceAutoUpdateHint')}</span>
+							</span>
+						</label>
+					{/if}
 				</div>
 				<div class="flex flex-wrap gap-4">
 					<div class="w-40">

@@ -66,6 +66,10 @@ export const invite = sqliteTable('invite', {
 		.notNull()
 		.references(() => user.id, { onDelete: 'cascade' }),
 	maxUses: integer('max_uses').notNull().default(1),
+	/** Who the invite is for (e.g. "Dad"); fills in the name on the sign-up form. */
+	forName: text('for_name'),
+	/** A Wishlistr username whose list is imported for the new member when they sign up. */
+	wishlistrUser: text('wishlistr_user'),
 	uses: integer('uses').notNull().default(0),
 	expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
 	revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
@@ -172,6 +176,9 @@ export const item = sqliteTable(
 		unlimited: integer('unlimited', { mode: 'boolean' }).notNull().default(false),
 		/** The owner hopes several people go in on it together ("fellesgave"). */
 		groupGift: integer('group_gift', { mode: 'boolean' }).notNull().default(false),
+		/** The price was read from `url` and is refreshed from it every night (see prices.ts). */
+		priceAutoUpdate: integer('price_auto_update', { mode: 'boolean' }).notNull().default(false),
+		priceCheckedAt: integer('price_checked_at', { mode: 'timestamp_ms' }),
 		/** When false nobody can reserve it (e.g. "just ideas"). */
 		reservable: integer('reservable', { mode: 'boolean' }).notNull().default(true),
 		/** Fractional index key; compare with plain `<`, never localeCompare. */
@@ -192,9 +199,8 @@ export const reservation = sqliteTable(
 		itemId: text('item_id')
 			.notNull()
 			.references(() => item.id, { onDelete: 'cascade' }),
-		reserverId: text('reserver_id')
-			.notNull()
-			.references(() => user.id, { onDelete: 'cascade' }),
+		/** Null only for an imported reservation nobody has claimed yet (see `importedFrom`). */
+		reserverId: text('reserver_id').references(() => user.id, { onDelete: 'cascade' }),
 		quantity: integer('quantity').notNull().default(1),
 		visibility: text('visibility', { enum: RESERVATION_VISIBILITIES }).notNull().default('named'),
 		purchasedAt: integer('purchased_at', { mode: 'timestamp_ms' }),
@@ -202,6 +208,13 @@ export const reservation = sqliteTable(
 		seekingPartners: integer('seeking_partners', { mode: 'boolean' }).notNull().default(false),
 		/** Shown to the family while seeking partners, e.g. "Deler gjerne på 3". */
 		note: text('note'),
+		/**
+		 * Brought over by an import (e.g. 'wishlistr'). Starts without a reserver; anyone in the
+		 * family can claim it as theirs or clear it. The name and comment stay for context.
+		 */
+		importedFrom: text('imported_from'),
+		importedName: text('imported_name'),
+		importedComment: text('imported_comment'),
 		createdAt: createdAt()
 	},
 	(t) => [index('reservation_item_idx').on(t.itemId), index('reservation_reserver_idx').on(t.reserverId)]

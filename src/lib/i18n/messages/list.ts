@@ -26,6 +26,9 @@ export default defineMessages({
 		availableFirst: 'Available first',
 		copyLink: 'Copy the link',
 		dragHint: "Drag wishes to reorder them. You never see what others have reserved, so the surprise is safe.",
+		importedBanner: ({ who, n }: { who: string; n: number }) =>
+			`${who} brought ${n === 1 ? 'this wish' : `these ${n} wishes`} over from Wishlistr for you. Check that everything looks right: edit, reorder or remove anything you like.`,
+		importedLooksGood: 'Looks good',
 		signInToReserve: 'to reserve gifts.',
 		signIn: 'Sign in',
 		sharedWith: 'Shared list for',
@@ -65,6 +68,9 @@ export default defineMessages({
 		availableFirst: 'Ledige først',
 		copyLink: 'Kopier lenken',
 		dragHint: 'Dra ønskene for å endre rekkefølgen. Du ser aldri hva andre har reservert, så overraskelsen er trygg.',
+		importedBanner: ({ who, n }) =>
+			`${who} hentet ${n === 1 ? 'dette ønsket' : `disse ${n} ønskene`} fra Wishlistr for deg. Sjekk at alt ser riktig ut: endre, flytt eller fjern det du vil.`,
+		importedLooksGood: 'Ser bra ut',
 		signInToReserve: 'for å reservere gaver.',
 		signIn: 'Logg inn',
 		sharedWith: 'Felles liste for',

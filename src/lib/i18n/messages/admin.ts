@@ -15,7 +15,15 @@ export default defineMessages({
 		save: 'Save',
 		saveContinue: 'Save and continue',
 		saved: 'Saved.',
-		preview: 'Preview of the welcome page'
+		preview: 'Preview of the welcome page',
+		admins: 'Admins',
+		adminsIntro: 'Admins can change the site setup and make other people admins. You can’t remove your own admin rights, so the site always has one.',
+		isAdmin: 'admin',
+		you: 'You',
+		makeAdmin: 'Make admin',
+		removeAdmin: 'Remove admin',
+		confirmMake: ({ name }: { name: string }) => `Make ${name} an admin? They can change the site setup and manage admins.`,
+		confirmRemove: ({ name }: { name: string }) => `Remove ${name}'s admin rights?`
 	},
 	nb: {
 		title: 'Oppsett av siden',
@@ -30,6 +38,14 @@ export default defineMessages({
 		save: 'Lagre',
 		saveContinue: 'Lagre og fortsett',
 		saved: 'Lagret.',
-		preview: 'Forhåndsvisning av velkomstsiden'
+		preview: 'Forhåndsvisning av velkomstsiden',
+		admins: 'Administratorer',
+		adminsIntro: 'Administratorer kan endre oppsettet av siden og gjøre andre til administratorer. Du kan ikke fjerne dine egne rettigheter, så siden har alltid minst én.',
+		isAdmin: 'administrator',
+		you: 'Deg',
+		makeAdmin: 'Gjør til administrator',
+		removeAdmin: 'Fjern som administrator',
+		confirmMake: ({ name }) => `Gjøre ${name} til administrator? De kan endre oppsettet av siden og styre administratorer.`,
+		confirmRemove: ({ name }) => `Fjerne administratorrettighetene til ${name}?`
 	}
 });

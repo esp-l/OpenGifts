@@ -26,7 +26,12 @@ export const user = sqliteTable('user', {
 	/** For the "new since last time" bell. Not exposed to better-auth. */
 	lastSeenUpdatesAt: integer('last_seen_updates_at', { mode: 'timestamp_ms' }),
 	/** Preferred UI language ('en' | 'nb'); null = follow the device / site default. */
-	language: text('language')
+	language: text('language'),
+	/**
+	 * JSON (ImportNotice in import/invited.ts): a list imported for this person when they
+	 * signed up, shown on the welcome page and their list until they've reviewed it.
+	 */
+	importNotice: text('import_notice')
 });
 
 export const session = sqliteTable(

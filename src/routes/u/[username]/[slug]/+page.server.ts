@@ -9,12 +9,15 @@ import { createItem, getOwnedItem, removeItem, setTileSize, updateItem, type Ite
 import {
 	ReservationError,
 	addPartner,
+	claimImported,
+	clearImported,
 	joinReservation,
 	reserve,
 	unreserve,
 	updateReservation
 } from '#lib/server/reservations.ts';
 import { buildWishlistView, canViewList } from '#lib/server/views.ts';
+import { dismissImportNotice, getImportNotice } from '#lib/server/import/invited.ts';
 import { OwnerError, addCoOwner, coOwnerIds, isListOwner, removeCoOwner } from '#lib/server/owners.ts';
 import {
 	createWishlist,
@@ -45,7 +48,12 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 		if (!locals.user) redirect(303, `/login?next=${encodeURIComponent(url.pathname)}`);
 		error(404, msg('errors.listNotFound'));
 	}
-	return buildWishlistView(locals.user, owner, list);
+	// Only the person it was imported for, on that list. Counts wishes, never reservations.
+	const notice = locals.user ? getImportNotice(locals.user.id) : null;
+	return {
+		...buildWishlistView(locals.user, owner, list),
+		importNotice: notice && !notice.failed && notice.listId === list.id && list.ownerId === locals.user!.id ? notice : null
+	};
 };
 
 type Event = RequestEvent<{ username: string; slug: string }>;
@@ -168,6 +176,8 @@ export const actions: Actions = {
 			unlimited: form.get('unlimited') === 'on',
 			reservable: form.get('reservable') === 'on',
 			groupGift: form.get('groupGift') === 'on',
+			// Only a price that came from the link can follow it.
+			priceAutoUpdate: form.get('priceAutoUpdate') === 'on' && priceMin != null && !!parseUrl(text(form, 'url', 2000)),
 			tierId: form.has('tierId') ? text(form, 'tierId', 40) : (existing?.tierId ?? null),
 			...(imagePath !== undefined ? { imagePath } : {})
 		};
@@ -324,6 +334,12 @@ export const actions: Actions = {
 			.run();
 	},
 
+	dismissImportNotice: async (event) => {
+		const me = event.locals.user;
+		if (!me) error(401, msg('errors.signInFirst'));
+		dismissImportNotice(me.id);
+	},
+
 	reserve: async (event) => {
 		const me = requireViewer(event);
 		const form = await event.request.formData();
@@ -356,6 +372,20 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		try {
 			addPartner(me, String(form.get('reservationId')), String(form.get('userId')));
+		} catch (e) {
+			if (e instanceof ReservationError) return fail(400, { message: errMsg(e) });
+			throw e;
+		}
+	},
+
+	/** An imported reservation: "this was me" (claim) or "nobody here" (clear). */
+	importedReservation: async (event) => {
+		const me = requireViewer(event);
+		const form = await event.request.formData();
+		const id = String(form.get('reservationId'));
+		try {
+			if (form.get('clear')) clearImported(me, id);
+			else claimImported(me, id);
 		} catch (e) {
 			if (e instanceof ReservationError) return fail(400, { message: errMsg(e) });
 			throw e;

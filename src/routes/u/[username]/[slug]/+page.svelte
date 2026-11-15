@@ -20,7 +20,8 @@
 		Pencil,
 		Trash2,
 		Gift,
-		Users
+		Users,
+		Download
 	} from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import ItemCard from '#lib/components/ItemCard.svelte';
@@ -323,6 +324,15 @@
 		</button>
 	</section>
 
+	{#if data.importNotice}
+		<div class="card mb-5 flex flex-wrap items-center gap-3 border-accent/50 p-4 text-sm">
+			<Download size={18} class="shrink-0 text-accent" />
+			<p class="min-w-0 flex-1">{t('list.importedBanner', { who: data.importNotice.by, n: data.importNotice.imported })}</p>
+			<form method="post" action="?/dismissImportNotice" use:enhance>
+				<button class="btn-primary px-3 py-1.5 text-xs"><Check size={14} /> {t('list.importedLooksGood')}</button>
+			</form>
+		</div>
+	{/if}
 	{#if data.isOwner && data.items.length > 1}
 		<p class="-mt-3 mb-5 text-xs text-muted">
 			{t('list.dragHint')}

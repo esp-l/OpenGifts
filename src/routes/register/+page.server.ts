@@ -7,6 +7,7 @@ import { db } from '#lib/server/db/index.ts';
 import { family, user } from '#lib/server/db/schema.ts';
 import { addMember, createFamily } from '#lib/server/families.ts';
 import { claimInvite, findUsableInvite, releaseInvite, userCount } from '#lib/server/invites.ts';
+import { importForNewMember } from '#lib/server/import/invited.ts';
 import { translator } from '#lib/i18n/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -27,7 +28,9 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		inviteValid: !!invite,
 		invitedBy,
 		familyName,
-		startsFamily: firstRun || invite?.kind === 'new_family'
+		startsFamily: firstRun || invite?.kind === 'new_family',
+		forName: invite?.forName ?? null,
+		wishlistrUser: invite?.wishlistrUser ?? null
 	};
 };
 
@@ -58,6 +61,7 @@ export const actions: Actions = {
 		}
 		const startsFamily = firstRun || invite?.kind === 'new_family';
 
+		let userId: string;
 		try {
 			const res = await auth.api.signUpEmail({
 				body: { name: values.name, email: values.email, password, username: values.username }
@@ -71,6 +75,7 @@ export const actions: Actions = {
 				})
 				.where(eq(user.id, res.user.id))
 				.run();
+			userId = res.user.id;
 			if (startsFamily) createFamily(values.familyName || t('catalog.defaults.familyOf', { name: values.name }), res.user.id);
 			else if (invite?.familyId) addMember(invite.familyId, res.user.id);
 		} catch (e) {
@@ -85,6 +90,8 @@ export const actions: Actions = {
 			}
 			throw e;
 		}
+		// The list the inviter asked to bring over; the welcome page asks them to review it.
+		if (invite?.wishlistrUser) await importForNewMember(userId, invite);
 		// The very first account is the admin: set up the welcome page first.
 		redirect(303, firstRun ? '/admin?setup=1' : '/welcome');
 	}

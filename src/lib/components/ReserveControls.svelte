@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Check, EyeOff, Eye, X, HandHeart, ShoppingBag, UserPlus, Users, Megaphone } from '@lucide/svelte';
+	import { Check, EyeOff, Eye, X, HandHeart, ShoppingBag, UserPlus, Users, Megaphone, Import } from '@lucide/svelte';
 	import { formatPrice } from '#lib/price.ts';
 	import { joinNames } from '#lib/dates.ts';
 	import type { GiftAction, ItemReservations, ItemView } from '#lib/types.ts';
@@ -33,6 +33,8 @@
 		if (total == null) return null;
 		return formatPrice(Math.round(total / (groupSize + 1) / 100) * 100, null, item.currency, i18n.lang);
 	}
+	const sourceName = (source: string) => (source === 'wishlistr' ? 'Wishlistr' : source);
+	const importedArgs = (imp: { source: string; name: string | null }) => ({ source: sourceName(imp.source), ...(imp.name ? { name: imp.name } : {}) });
 	const groupLabel = (people: { name: string }[] | null) => (people ? joinNames(people.map((p) => p.name), i18n.lang) : t('reserve.someone'));
 </script>
 
@@ -49,6 +51,11 @@
 					})}
 				</span>
 			</p>
+			{#if mine.imported}
+				<p class="mt-1 text-xs font-normal">
+					{t('reserve.importedNote', importedArgs(mine.imported))}{#if mine.imported.comment}: «{mine.imported.comment}»{/if}
+				</p>
+			{/if}
 			{#if mine.seeking}
 				<p class="mt-1 text-xs font-normal">
 					{mine.note ? t('reserve.seekingNote', { note: mine.note }) : t('reserve.seeking')}
@@ -110,7 +117,36 @@
 		</div>
 	{/if}
 
-	{#each others as o (o.reservationId)}
+	{#each others.filter((o) => o.unclaimed && o.imported) as o (o.reservationId)}
+		{@const imp = o.imported!}
+		<div class="rounded-xl border border-gold/30 bg-gold/5 p-2.5 text-xs">
+			<p class="flex items-center gap-1.5 font-semibold text-gold"><Import size={14} class="shrink-0" /> {t('reserve.importedBy', importedArgs(imp))}</p>
+			{#if imp.comment}<p class="mt-1 text-ink">«{imp.comment}»</p>{/if}
+			<p class="mt-1 text-muted">{t('reserve.importedHint')}</p>
+			<div class="mt-2 flex gap-2">
+				{#if !mine}
+					<form method="post" action="?/importedReservation" use:enhance class="flex-1">
+						<input type="hidden" name="reservationId" value={o.reservationId} />
+						<button class="btn-primary w-full py-1.5 text-xs whitespace-nowrap" title={t('reserve.claimTitle')}><HandHeart size={14} /> {t('reserve.claim')}</button>
+					</form>
+				{/if}
+				<form
+					class="flex-1"
+					method="post"
+					action="?/importedReservation"
+					use:enhance={({ cancel }) => {
+						if (!confirm(t('reserve.confirmClear'))) cancel();
+					}}
+				>
+					<input type="hidden" name="reservationId" value={o.reservationId} />
+					<input type="hidden" name="clear" value="1" />
+					<button class="btn-ghost w-full py-1.5 text-xs whitespace-nowrap" title={t('reserve.clearTitle')}><X size={14} /> {t('reserve.clear')}</button>
+				</form>
+			</div>
+		</div>
+	{/each}
+
+	{#each others.filter((o) => !o.unclaimed) as o (o.reservationId)}
 		<div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-gold">
 			<PeopleBubbles people={o.people} />
 			<span>

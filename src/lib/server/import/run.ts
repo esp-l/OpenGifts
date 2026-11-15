@@ -2,7 +2,9 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '../db';
 import { item, user, wishlist } from '../db/schema';
 import { saveImageFromUrl } from '../images';
+import { pool } from '../pool';
 import { createItem } from '../items';
+import { addImportedReservation } from '../reservations';
 import { coOwnedLists, isListOwner } from '../owners';
 import { scrapeProduct } from '../scrape';
 import { listWishlists } from '../wishlists';
@@ -12,21 +14,6 @@ import { fetchWishlistr, WishlistrError } from './wishlistr';
 export { WishlistrError };
 
 const MAX_ITEMS = 150;
-
-/** Runs `fn` over `items` with at most `limit` in flight. */
-async function pool<T, R>(items: T[], limit: number, fn: (t: T, i: number) => Promise<R>): Promise<R[]> {
-	const out: R[] = new Array(items.length);
-	let next = 0;
-	await Promise.all(
-		Array.from({ length: Math.min(limit, items.length) }, async () => {
-			while (next < items.length) {
-				const i = next++;
-				out[i] = await fn(items[i], i);
-			}
-		})
-	);
-	return out;
-}
 
 /** Lists the user can import into: their own and the ones they co-own. */
 export function importTargets(userId: string) {
@@ -56,7 +43,8 @@ export async function previewWishlistr(userId: string, input: string) {
 	const { urls, titles } = existingKeys(userId);
 	return {
 		...list,
-		items: list.items.slice(0, MAX_ITEMS).map((it) => ({
+		// The person importing owns the list, so reservations are left out on purpose.
+		items: list.items.slice(0, MAX_ITEMS).map(({ reservation: _, ...it }) => ({
 			...it,
 			alreadyImported: (!!it.url && urls.has(it.url)) || titles.has(it.title.trim().toLowerCase())
 		})),
@@ -64,52 +52,82 @@ export async function previewWishlistr(userId: string, input: string) {
 	};
 }
 
+type Price = { priceMin: number | null; priceMax: number | null; currency: string };
+const NO_PRICE: Price = { priceMin: null, priceMax: null, currency: 'NOK' };
+
+/** Same extraction as "Fill in from the link" in the wish form. */
+async function priceFromLink(url: string): Promise<Price> {
+	const scraped = await scrapeProduct(url).catch(() => null);
+	if (scraped?.priceMin == null) return NO_PRICE;
+	return {
+		priceMin: scraped.priceMin,
+		priceMax: scraped.priceMax,
+		currency: scraped.currency && (CURRENCIES as readonly string[]).includes(scraped.currency) ? scraped.currency : 'NOK'
+	};
+}
+
+/**
+ * Fills in prices after the import has returned, for imports nobody is waiting on (an invite).
+ * Leaves a wish alone if its owner already typed a price in the meantime.
+ */
+function fillPricesLater(items: { id: string; url: string | null }[]) {
+	const withLinks = items.filter((i): i is { id: string; url: string } => !!i.url);
+	void pool(withLinks, 2, async ({ id, url }) => {
+		const price = await priceFromLink(url);
+		if (price.priceMin == null) return;
+		db.update(item)
+			.set({ ...price, priceAutoUpdate: true })
+			.where(and(eq(item.id, id), isNull(item.priceMin)))
+			.run();
+	}).catch((e) => console.error('price fill after import failed', e));
+}
+
 export async function importWishlistr(
 	userId: string,
-	opts: { input: string; indices: number[]; listId: string; fetchPrices: boolean; useAvatar: boolean }
+	opts: {
+		input: string;
+		/** Which of the list's items to import, or all of them. */
+		indices: number[] | 'all';
+		listId: string;
+		/** `later`: import now and fill in prices in the background. */
+		fetchPrices: boolean | 'later';
+		useAvatar: boolean;
+	}
 ) {
 	const target = db.select().from(wishlist).where(eq(wishlist.id, opts.listId)).get();
 	if (!target || !isListOwner(userId, target)) throw new WishlistrError('errors.chooseOwnList');
 
 	// Read the list again here instead of trusting what the browser sends back.
 	const list = await fetchWishlistr(opts.input);
-	const wanted = new Set(opts.indices);
-	const chosen = list.items.slice(0, MAX_ITEMS).filter((_, i) => wanted.has(i));
+	const wanted = opts.indices === 'all' ? null : new Set(opts.indices);
+	const chosen = list.items.slice(0, MAX_ITEMS).filter((_, i) => !wanted || wanted.has(i));
 	if (!chosen.length) throw new WishlistrError('errors.chooseAtLeastOne');
 
 	const prepared = await pool(chosen, 4, async (it) => {
 		const imagePath = it.imageUrl ? await saveImageFromUrl(it.imageUrl).catch(() => null) : null;
-		let price: { priceMin: number | null; priceMax: number | null; currency: string } = {
-			priceMin: null,
-			priceMax: null,
-			currency: 'NOK'
-		};
-		if (opts.fetchPrices && it.url) {
-			// Same extraction as "Fill in from the link" in the wish form.
-			const scraped = await scrapeProduct(it.url).catch(() => null);
-			if (scraped?.priceMin != null) {
-				price = {
-					priceMin: scraped.priceMin,
-					priceMax: scraped.priceMax,
-					currency: scraped.currency && (CURRENCIES as readonly string[]).includes(scraped.currency) ? scraped.currency : 'NOK'
-				};
-			}
-		}
+		const price = opts.fetchPrices === true && it.url ? await priceFromLink(it.url) : NO_PRICE;
 		return { it, imagePath, price };
 	});
 
 	// Insert in wishlistr's order once everything has been fetched.
+	const created: { id: string; url: string | null }[] = [];
 	for (const { it, imagePath, price } of prepared) {
-		createItem(target, {
+		const row = createItem(target, {
 			title: it.title.slice(0, 200),
 			description: it.description?.slice(0, 2000) ?? null,
 			url: it.url,
 			imagePath,
 			...price,
+			// A price read from the shop keeps itself up to date, like one filled in from the link.
+			priceAutoUpdate: price.priceMin != null,
 			quantity: 1,
 			tierId: null
 		});
+		// Carried over silently: the family sees them, the owner never hears about them.
+		if (it.reservation) addImportedReservation(row.id, { source: 'wishlistr', ...it.reservation });
+		created.push({ id: row.id, url: row.url });
 	}
+	if (opts.fetchPrices === 'later') fillPricesLater(created);
 
 	let avatar = false;
 	if (opts.useAvatar && list.avatarUrl) {
@@ -128,6 +146,8 @@ export async function importWishlistr(
 		withImage: prepared.filter((p) => p.imagePath).length,
 		withPrice: prepared.filter((p) => p.price.priceMin != null).length,
 		avatar,
-		listId: target.id
+		listId: target.id,
+		/** How many wishes Wishlistr says the list has, to spot ones that didn't come over. */
+		expected: list.expectedCount
 	};
 }

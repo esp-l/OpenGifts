@@ -5,6 +5,7 @@ import { LAYOUTS, wishlist, type Layout } from '#lib/server/db/schema.ts';
 import { ensureTiers, getDefaultWishlist } from '#lib/server/wishlists.ts';
 import { userPath } from '#lib/username.ts';
 import { importTargets } from '#lib/server/import/run.ts';
+import { getImportNotice } from '#lib/server/import/invited.ts';
 import { getSiteSettings } from '#lib/server/site.ts';
 import { translator } from '#lib/i18n/index.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -17,7 +18,9 @@ export const load: PageServerLoad = ({ locals }) => {
 		name: locals.user.name.split(' ')[0],
 		importLists: importTargets(locals.user.id),
 		hasAvatar: !!locals.user.image,
-		site: getSiteSettings()
+		site: getSiteSettings(),
+		imported: getImportNotice(locals.user.id),
+		listHref: userPath(locals.user.username ?? locals.user.id)
 	};
 };
 

@@ -30,6 +30,9 @@ export default defineMessages({
 		firstRunText: "You're the first one here, so you'll be the admin. Invite the others from Settings afterwards.",
 		startFamilyText: ({ who }: { who: string }) => `${who} has invited you to start your own family here. Your family can see each other's wishlists.`,
 		joinFamilyText: ({ who }: { who: string }) => `${who} has invited you to`,
+		wishlistrReady: ({ who, username }: { who: string; username: string }) =>
+			`${who} has brought your wishlist over from Wishlistr (${username}). It's added to your list when you create your account, and you'll get to look it over.`,
+		importingList: 'Creating your account and bringing over your wishlist…',
 		someone: 'Someone',
 		yourName: 'Your name',
 		yourNamePlaceholder: 'Mum, Sam, Grandma …',
@@ -73,6 +76,9 @@ export default defineMessages({
 		firstRunText: 'Du er den første her, så du blir administrator. Inviter resten av familien fra innstillingene etterpå.',
 		startFamilyText: ({ who }) => `${who} har invitert deg til å starte din egen familie her. Familien din ser hverandres ønskelister.`,
 		joinFamilyText: ({ who }) => `${who} har invitert deg til`,
+		wishlistrReady: ({ who, username }) =>
+			`${who} har hentet ønskelisten din fra Wishlistr (${username}). Den legges inn i listen din når du oppretter kontoen, og du får se over den.`,
+		importingList: 'Oppretter kontoen og henter ønskelisten din…',
 		someone: 'Noen',
 		yourName: 'Navnet ditt',
 		yourNamePlaceholder: 'Mamma, Ola, Kari …',

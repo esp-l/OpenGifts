@@ -8,6 +8,10 @@
  *
  * A reservation belongs to one reserver and may have co-givers (`reservation_partner`).
  * Everyone in that group sees it as "mine"; others see "Reservert av X og Y".
+ *
+ * Imported reservations (e.g. from Wishlistr) start without a reserver. They hold the item
+ * like any other reservation, show the name and comment from the old site, and anyone in
+ * the family can claim one as theirs or clear it.
  */
 import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { AppError } from '#lib/i18n/index.ts';
@@ -30,6 +34,13 @@ export interface Viewer {
 	id: string;
 }
 
+/** Who reserved it on the site it was imported from, and what they wrote. */
+export type ImportedFrom = { source: string; name: string | null; comment: string | null };
+
+function importedInfo(r: Reservation): ImportedFrom | null {
+	return r.importedFrom ? { source: r.importedFrom, name: r.importedName, comment: r.importedComment } : null;
+}
+
 export interface ItemReservations {
 	/** Units reserved by anyone. */
 	reservedQty: number;
@@ -44,6 +55,7 @@ export interface ItemReservations {
 		with: Participant[];
 		seeking: boolean;
 		note: string | null;
+		imported: ImportedFrom | null;
 	} | null;
 	/** Other groups' reservations; `people` is null when the group chose to stay anonymous. */
 	others: {
@@ -53,6 +65,9 @@ export interface ItemReservations {
 		/** Asking for co-givers; joinable even when anonymous. */
 		seeking: boolean;
 		note: string | null;
+		imported: ImportedFrom | null;
+		/** Imported and not yet claimed by anyone here: claim it or clear it. */
+		unclaimed: boolean;
 	}[];
 }
 
@@ -118,15 +133,19 @@ export function reservationsFor(
 				isReserver: r.reserverId === viewer.id,
 				with: group.filter((p) => p.id !== viewer.id),
 				seeking: r.seekingPartners,
-				note: r.note
+				note: r.note,
+				imported: importedInfo(r)
 			};
 		} else {
+			const unclaimed = !r.reserverId;
 			entry.others.push({
 				reservationId: r.id,
-				people: r.visibility === 'named' ? group : null,
+				people: r.visibility === 'named' && !unclaimed ? group : null,
 				quantity: r.quantity,
 				seeking: r.seekingPartners,
-				note: r.seekingPartners ? r.note : null
+				note: r.seekingPartners ? r.note : null,
+				imported: importedInfo(r),
+				unclaimed
 			});
 		}
 	}
@@ -135,8 +154,8 @@ export function reservationsFor(
 
 export class ReservationError extends AppError {}
 
-/** Loads an item for reservation purposes and checks the viewer may act on it. */
-function reservableItem(viewer: Viewer, itemId: string) {
+/** Loads an item on a list the viewer may see reservations on (not an owner, same family). */
+function familyItem(viewer: Viewer, itemId: string) {
 	const row = db
 		.select({ item, list: { id: wishlist.id, ownerId: wishlist.ownerId } })
 		.from(item)
@@ -146,6 +165,12 @@ function reservableItem(viewer: Viewer, itemId: string) {
 	if (!row || row.item.archivedAt) throw new ReservationError('errors.itemGone');
 	if (isListOwner(viewer.id, row.list)) throw new ReservationError('errors.ownList');
 	if (!sharesFamilyWithOwners(viewer.id, row.list)) throw new ReservationError('errors.notFamily');
+	return row;
+}
+
+/** Loads an item for reservation purposes and checks the viewer may act on it. */
+function reservableItem(viewer: Viewer, itemId: string) {
+	const row = familyItem(viewer, itemId);
 	if (!row.item.reservable) throw new ReservationError('errors.notReservable');
 	return row;
 }
@@ -252,6 +277,7 @@ export function addPartner(viewer: Viewer, reservationId: string, partnerId: str
 export function joinReservation(viewer: Viewer, reservationId: string) {
 	db.transaction(() => {
 		const r = getReservation(reservationId);
+		if (!r.reserverId) throw new ReservationError('errors.claimFirst');
 		if (r.visibility !== 'named' && !r.seekingPartners)
 			throw new ReservationError('errors.anonymousJoin');
 		addToGroup(r, viewer.id);
@@ -287,16 +313,67 @@ export function unreserve(viewer: Viewer, reservationId: string) {
 			return;
 		}
 		db.delete(reservation).where(eq(reservation.id, r.id)).run();
-		// An archived item disappears for good once nobody is holding it anymore.
-		if (!db.select({ id: reservation.id }).from(reservation).where(eq(reservation.itemId, r.itemId)).get()) {
-			const gone = db
-				.delete(item)
-				.where(and(eq(item.id, r.itemId), isNotNull(item.archivedAt)))
-				.returning({ imagePath: item.imagePath })
-				.get();
-			if (gone) void deleteImage(gone.imagePath);
-		}
+		dropIfArchivedAndFree(r.itemId);
 	});
+}
+
+/** An archived item disappears for good once nobody is holding it anymore. */
+function dropIfArchivedAndFree(itemId: string) {
+	if (db.select({ id: reservation.id }).from(reservation).where(eq(reservation.itemId, itemId)).get()) return;
+	const gone = db
+		.delete(item)
+		.where(and(eq(item.id, itemId), isNotNull(item.archivedAt)))
+		.returning({ imagePath: item.imagePath })
+		.get();
+	if (gone) void deleteImage(gone.imagePath);
+}
+
+/** An imported reservation that nobody has claimed yet, on a list the viewer may act on. */
+function unclaimedImport(viewer: Viewer, reservationId: string) {
+	const r = getReservation(reservationId);
+	if (!r.importedFrom || r.reserverId) throw new ReservationError('errors.alreadyClaimed');
+	familyItem(viewer, r.itemId);
+	return r;
+}
+
+/** "This was me": the viewer takes over an imported reservation and it becomes theirs. */
+export function claimImported(viewer: Viewer, reservationId: string) {
+	db.transaction(() => {
+		const r = unclaimedImport(viewer, reservationId);
+		if (groupOf(viewer.id, r.itemId)) throw new ReservationError('errors.claimOwnReserved');
+		db.update(reservation).set({ reserverId: viewer.id, visibility: 'named' }).where(eq(reservation.id, r.id)).run();
+	});
+}
+
+/** Removes an imported reservation nobody claimed, so the item is free again. */
+export function clearImported(viewer: Viewer, reservationId: string) {
+	db.transaction(() => {
+		const r = unclaimedImport(viewer, reservationId);
+		db.delete(reservation).where(eq(reservation.id, r.id)).run();
+		dropIfArchivedAndFree(r.itemId);
+	});
+}
+
+/**
+ * Adds a reservation brought over by an import. Only the importer calls this, and it runs
+ * as the list owner, so nothing about the reservation is ever returned.
+ */
+export function addImportedReservation(
+	itemId: string,
+	from: { source: string; name: string | null; comment: string | null; reservedAt: Date | null }
+) {
+	db.insert(reservation)
+		.values({
+			itemId,
+			reserverId: null,
+			quantity: 1,
+			visibility: 'named',
+			importedFrom: from.source,
+			importedName: from.name,
+			importedComment: from.comment,
+			...(from.reservedAt ? { createdAt: from.reservedAt } : {})
+		})
+		.run();
 }
 
 export function updateReservation(
@@ -316,8 +393,18 @@ export function updateReservation(
 		.run();
 }
 
+/** Whether anyone here holds the item. Unclaimed imports don't count: there's nobody to tell. */
 export function hasReservations(itemId: string): boolean {
-	return !!db.select({ id: reservation.id }).from(reservation).where(eq(reservation.itemId, itemId)).get();
+	return !!db
+		.select({ id: reservation.id })
+		.from(reservation)
+		.where(and(eq(reservation.itemId, itemId), isNotNull(reservation.reserverId)))
+		.get();
+}
+
+/** Drops imported reservations nobody claimed, e.g. when the owner removes the item. */
+export function clearUnclaimedImports(itemId: string) {
+	db.delete(reservation).where(and(eq(reservation.itemId, itemId), isNull(reservation.reserverId))).run();
 }
 
 /**

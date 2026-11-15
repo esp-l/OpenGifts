@@ -9,7 +9,15 @@ export function userCount(): number {
 
 export function createInvite(
 	createdById: string,
-	opts: { kind: InviteKind; familyId: string | null; maxUses: number; expiresInDays: number | null }
+	opts: {
+		kind: InviteKind;
+		familyId: string | null;
+		maxUses: number;
+		expiresInDays: number | null;
+		forName?: string | null;
+		/** Imported for them on sign-up; such an invite is personal, so it works once. */
+		wishlistrUser?: string | null;
+	}
 ) {
 	const code = randomBytes(9).toString('base64url');
 	return db
@@ -19,7 +27,9 @@ export function createInvite(
 			createdById,
 			kind: opts.kind,
 			familyId: opts.kind === 'join' ? opts.familyId : null,
-			maxUses: opts.maxUses,
+			maxUses: opts.wishlistrUser ? 1 : opts.maxUses,
+			forName: opts.forName || null,
+			wishlistrUser: opts.wishlistrUser || null,
 			expiresAt: opts.expiresInDays ? new Date(Date.now() + opts.expiresInDays * 86_400_000) : null
 		})
 		.returning()
