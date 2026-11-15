@@ -21,6 +21,7 @@ export const load: PageServerLoad = ({ locals }) => {
 		isReserver: g.reservation.reserverId === locals.user!.id,
 		with: g.with.map((p) => p.name),
 		removed: !!g.item.archivedAt,
+		received: !!g.item.receivedAt,
 		item: {
 			id: g.item.id,
 			title: g.item.title,

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { ExternalLink, Pencil, Trash2, GripVertical, Users } from '@lucide/svelte';
+	import { ExternalLink, Pencil, Trash2, GripVertical, Users, PackageCheck } from '@lucide/svelte';
 	import { formatPrice } from '#lib/price.ts';
 	import { KIND_INFO } from '#lib/kinds.ts';
 	import type { GiftAction, ItemReservations, ItemView, TileSize } from '#lib/types.ts';
@@ -16,6 +16,7 @@
 		canReserve,
 		res,
 		onedit,
+		onreceive,
 		onaction
 	}: {
 		item: ItemView;
@@ -26,6 +27,8 @@
 		canReserve: boolean;
 		res?: ItemReservations;
 		onedit?: (item: ItemView) => void;
+		/** "I got this": the owner moves it to their received archive. */
+		onreceive?: (item: ItemView) => void;
 		onaction?: (action: GiftAction, item: ItemView) => void;
 	} = $props();
 
@@ -54,6 +57,11 @@
 			<button class="icon-btn size-8 bg-surface/90 backdrop-blur" onclick={() => onedit?.(item)} aria-label={t('item.edit')} title={t('item.edit')}>
 				<Pencil size={14} />
 			</button>
+			{#if onreceive}
+				<button class="icon-btn size-8 bg-surface/90 backdrop-blur hover:text-mint" onclick={() => onreceive?.(item)} aria-label={t('received.mark')} title={t('received.mark')}>
+					<PackageCheck size={14} />
+				</button>
+			{/if}
 			<form
 				method="post"
 				action="?/deleteItem"

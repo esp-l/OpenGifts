@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Check, ExternalLink, X, TriangleAlert, Users, Megaphone } from '@lucide/svelte';
+	import { Check, ExternalLink, X, TriangleAlert, Users, Megaphone, PackageCheck } from '@lucide/svelte';
 	import PeopleBubbles from '#lib/components/PeopleBubbles.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import ItemImage from '#lib/components/ItemImage.svelte';
@@ -109,6 +109,10 @@
 						{#if g.removed}
 							<p class="mt-1 flex items-center gap-1 text-xs font-semibold text-gold">
 								<TriangleAlert size={12} /> {t('pages.removed')}
+							</p>
+						{:else if g.received}
+							<p class="mt-1 flex items-center gap-1 text-xs font-semibold text-mint">
+								<PackageCheck size={12} /> {t('pages.receivedByOwner')}
 							</p>
 						{/if}
 					</div>

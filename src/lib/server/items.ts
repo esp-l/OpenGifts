@@ -18,7 +18,7 @@ export function getOwnedItem(itemId: string, list: Wishlist) {
 		.from(item)
 		.where(and(eq(item.id, itemId), eq(item.wishlistId, list.id)))
 		.get();
-	return it && !it.archivedAt ? it : undefined;
+	return it && !it.archivedAt && !it.receivedAt ? it : undefined;
 }
 
 function validTierId(list: Wishlist, tierId: string | null | undefined) {

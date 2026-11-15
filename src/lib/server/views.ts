@@ -82,7 +82,7 @@ export function itemCount(userId: string): number {
 		db
 			.select({ n: count() })
 			.from(item)
-			.where(and(inArray(item.wishlistId, listIds), isNull(item.archivedAt)))
+			.where(and(inArray(item.wishlistId, listIds), isNull(item.archivedAt), isNull(item.receivedAt)))
 			.get()?.n ?? 0
 	);
 }

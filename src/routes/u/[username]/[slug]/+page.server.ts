@@ -19,6 +19,7 @@ import {
 import { buildWishlistView, canViewList } from '#lib/server/views.ts';
 import { dismissImportNotice, getImportNotice } from '#lib/server/import/invited.ts';
 import { localizeDefaultName } from '#lib/server/defaultNames.ts';
+import { ReceivedError, giverCandidates, giversFromForm, markReceived } from '#lib/server/received.ts';
 import { OwnerError, addCoOwner, coOwnerIds, isListOwner, removeCoOwner } from '#lib/server/owners.ts';
 import {
 	createWishlist,
@@ -51,8 +52,10 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 	}
 	// Only the person it was imported for, on that list. Counts wishes, never reservations.
 	const notice = locals.user ? getImportNotice(locals.user.id) : null;
+	const owns = !!locals.user && isListOwner(locals.user.id, list);
 	return {
 		...buildWishlistView(locals.user, owner, list),
+		giverCandidates: owns ? giverCandidates(list) : null,
 		importNotice: notice && !notice.failed && notice.listId === list.id && list.ownerId === locals.user!.id ? notice : null
 	};
 };
@@ -334,6 +337,19 @@ export const actions: Actions = {
 		db.delete(tier)
 			.where(and(eq(tier.id, String(form.get('id'))), eq(tier.wishlistId, list.id)))
 			.run();
+	},
+
+	markReceived: async (event) => {
+		const me = event.locals.user;
+		if (!me) error(401, msg('errors.signInFirst'));
+		const form = await event.request.formData();
+		try {
+			markReceived(me.id, String(form.get('itemId')), giversFromForm(form));
+		} catch (e) {
+			if (e instanceof ReceivedError) return fail(400, { message: errMsg(e) });
+			throw e;
+		}
+		return { received: true };
 	},
 
 	dismissImportNotice: async (event) => {

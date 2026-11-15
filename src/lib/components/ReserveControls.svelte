@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Check, EyeOff, Eye, X, HandHeart, ShoppingBag, UserPlus, Users, Megaphone, Import } from '@lucide/svelte';
+	import { Check, EyeOff, Eye, X, HandHeart, ShoppingBag, UserPlus, Users, Megaphone, Import, Clock } from '@lucide/svelte';
 	import { formatPrice } from '#lib/price.ts';
 	import { joinNames } from '#lib/dates.ts';
 	import type { GiftAction, ItemReservations, ItemView } from '#lib/types.ts';
@@ -51,6 +51,9 @@
 					})}
 				</span>
 			</p>
+			{#if mine.old}
+				<p class="mt-1 flex items-center gap-1 text-xs font-normal"><Clock size={12} class="shrink-0" /> {t('reserve.oldMine')}</p>
+			{/if}
 			{#if mine.imported}
 				<p class="mt-1 text-xs font-normal">
 					{t('reserve.importedNote', importedArgs(mine.imported))}{#if mine.imported.comment}: «{mine.imported.comment}»{/if}
@@ -122,6 +125,7 @@
 		<div class="rounded-xl border border-gold/30 bg-gold/5 p-2.5 text-xs">
 			<p class="flex items-center gap-1.5 font-semibold text-gold"><Import size={14} class="shrink-0" /> {t('reserve.importedBy', importedArgs(imp))}</p>
 			{#if imp.comment}<p class="mt-1 text-ink">«{imp.comment}»</p>{/if}
+			{#if o.old}<p class="mt-1 flex items-center gap-1 text-gold"><Clock size={12} class="shrink-0" /> {t('reserve.oldOther')}</p>{/if}
 			<p class="mt-1 text-muted">{t('reserve.importedHint')}</p>
 			<div class="mt-2 flex gap-2">
 				{#if !mine}
@@ -164,6 +168,9 @@
 				<span class="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-accent"><Megaphone size={12} /> {t('reserve.seeking')}</span>
 			{/if}
 		</div>
+		{#if o.old}
+			<p class="-mt-1 flex items-center gap-1 text-xs text-muted" title={t('reserve.oldOtherHint')}><Clock size={12} class="shrink-0" /> {t('reserve.oldOther')}</p>
+		{/if}
 		{#if o.seeking && !mine && item.reservable}
 			<div class="rounded-xl border border-accent/30 bg-accent/5 p-2.5 text-xs">
 				{#if o.note}<p class="mb-1.5 text-ink">«{o.note}»</p>{/if}

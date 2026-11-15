@@ -37,7 +37,7 @@ export async function refreshPrices(scrape: Scrape = scrapeProduct, now = new Da
 	const rows = db
 		.select({ id: item.id, url: item.url, priceMin: item.priceMin, priceMax: item.priceMax, currency: item.currency })
 		.from(item)
-		.where(and(eq(item.priceAutoUpdate, true), isNotNull(item.url), isNull(item.archivedAt)))
+		.where(and(eq(item.priceAutoUpdate, true), isNotNull(item.url), isNull(item.archivedAt), isNull(item.receivedAt)))
 		.all();
 	let changed = 0;
 	let rejected = 0;

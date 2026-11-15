@@ -26,6 +26,7 @@ import { leaveFamily } from './families';
 import { deleteImage } from './images';
 import { unreserve } from './reservations';
 import { uniqueSlug } from './wishlists';
+import { listReceived } from './received';
 
 export class AccountError extends AppError {}
 
@@ -193,7 +194,7 @@ export function exportAccount(userId: string) {
 			eventDate: l.eventDate,
 			createdAt: iso(l.createdAt),
 			wishes: items
-				.filter((i) => i.wishlistId === l.id && !i.archivedAt)
+				.filter((i) => i.wishlistId === l.id && !i.archivedAt && !i.receivedAt)
 				.map((i) => ({
 					title: i.title,
 					description: i.description,
@@ -206,6 +207,13 @@ export function exportAccount(userId: string) {
 					quantity: i.quantity,
 					createdAt: iso(i.createdAt)
 				}))
+		})),
+		receivedGifts: listReceived(userId).map((g) => ({
+			title: g.title,
+			link: g.url,
+			list: g.list.title,
+			receivedAt: new Date(g.receivedAt).toISOString(),
+			from: g.givers.map((x) => x.name)
 		})),
 		yourReservations: reservations.map(({ r, itemTitle, listTitle, ownerName }) => ({
 			wish: itemTitle,

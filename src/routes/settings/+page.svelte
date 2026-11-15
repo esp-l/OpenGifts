@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import { Copy, Check, LogOut, Plus, Users, Home, Palette, Settings2, Download, LoaderCircle, FileDown, Trash2 } from '@lucide/svelte';
+	import { Copy, Check, LogOut, Plus, Users, Home, Palette, Settings2, Download, LoaderCircle, FileDown, Trash2, UserPlus } from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import WishlistrImport from '#lib/components/WishlistrImport.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
@@ -103,8 +103,25 @@
 	<div class="grid content-start gap-8">
 		<!-- Families -->
 		<section class="card p-6">
-			<h2 class="mb-1 text-lg font-extrabold">{t('settings.families')}</h2>
+			<h2 class="mb-1 text-lg font-extrabold" id="families">{t('settings.families')}</h2>
 			<p class="mb-4 text-sm text-muted">{t('settings.familiesText')}</p>
+			{#each data.familyRequests as r (r.familyId)}
+				<div class="mb-3 rounded-xl border border-accent/50 bg-accent/5 p-3 text-sm">
+					<p>{t('settings.requestText', { who: r.invitedBy ?? t('auth.someone'), family: r.familyName })}</p>
+					<p class="mt-1 text-xs text-muted">{t('settings.requestHint')}</p>
+					<div class="mt-2 flex gap-2">
+						<form method="post" action="?/answerFamilyRequest" use:enhance>
+							<input type="hidden" name="familyId" value={r.familyId} />
+							<input type="hidden" name="accept" value="1" />
+							<button class="btn-primary px-3 py-1.5 text-xs"><Check size={14} /> {t('settings.requestAccept')}</button>
+						</form>
+						<form method="post" action="?/answerFamilyRequest" use:enhance>
+							<input type="hidden" name="familyId" value={r.familyId} />
+							<button class="btn-quiet px-3 py-1.5 text-xs">{t('settings.requestDecline')}</button>
+						</form>
+					</div>
+				</div>
+			{/each}
 			<ul class="mb-4 grid gap-2">
 				{#each data.families as f (f.id)}
 					<li class="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3">
@@ -128,6 +145,27 @@
 							<input type="hidden" name="familyId" value={f.id} />
 							<button class="btn-quiet px-2 text-xs" title={t('settings.leaveFamily')}><LogOut size={14} /></button>
 						</form>
+						{#if f.suggestable.length}
+							<details class="basis-full text-sm">
+								<summary class="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-accent"><UserPlus size={13} /> {t('settings.addKnown')}</summary>
+								<form method="post" action="?/suggestMembers" use:enhance class="mt-2 grid gap-2">
+									<input type="hidden" name="familyId" value={f.id} />
+									<p class="text-xs text-muted">{t('settings.addKnownHint', { family: f.name })}</p>
+									<div class="flex flex-wrap gap-2">
+										{#each f.suggestable as s (s.id)}
+											<label
+												class="flex items-center gap-2 rounded-full border border-line py-1 pr-3 pl-1 has-checked:border-accent has-checked:bg-accent/10 {s.pending ? 'opacity-60' : 'cursor-pointer'}"
+											>
+												<input type="checkbox" name="userId" value={s.id} class="sr-only" disabled={s.pending} />
+												<Avatar name={s.name} image={s.image} size={22} />
+												{s.name}{#if s.pending}<span class="text-xs text-muted">· {t('settings.asked')}</span>{/if}
+											</label>
+										{/each}
+									</div>
+									<button class="btn-ghost justify-self-start px-3 py-1.5 text-xs">{t('settings.askToJoin')}</button>
+								</form>
+							</details>
+						{/if}
 					</li>
 				{/each}
 			</ul>

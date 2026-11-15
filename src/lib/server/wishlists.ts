@@ -128,7 +128,7 @@ export function listItems(wishlistId: string) {
 	return db
 		.select()
 		.from(item)
-		.where(and(eq(item.wishlistId, wishlistId), isNull(item.archivedAt)))
+		.where(and(eq(item.wishlistId, wishlistId), isNull(item.archivedAt), isNull(item.receivedAt)))
 		.orderBy(asc(item.position))
 		.all();
 }

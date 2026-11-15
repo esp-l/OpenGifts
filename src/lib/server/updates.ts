@@ -6,14 +6,15 @@ import { localizeDefaultName } from './defaultNames';
 import { and, desc, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
 import { db } from './db';
 import { family, familyMember, item, user, wishlist } from './db/schema';
-import { familyIdsOf } from './families';
+import { familyIdsOf, familyRequestsFor } from './families';
 import { isListOwner, ownerUsers, sharesFamilyWithOwners } from './owners';
 
 const WINDOW_MS = 14 * 86_400_000;
 
 export type Update =
 	| { kind: 'items'; at: number; names: string[]; username: string; image: string | null; listTitle: string; listSlug: string; count: number }
-	| { kind: 'joined'; at: number; name: string; username: string; image: string | null; familyName: string };
+	| { kind: 'joined'; at: number; name: string; username: string; image: string | null; familyName: string }
+	| { kind: 'familyRequest'; at: number; name: string; image: string | null; familyName: string };
 
 export function getUpdates(userId: string, limit = 20): { updates: Update[]; unseen: number } {
 	const me = db.select({ seen: user.lastSeenUpdatesAt }).from(user).where(eq(user.id, userId)).get();
@@ -33,7 +34,7 @@ export function getUpdates(userId: string, limit = 20): { updates: Update[]; uns
 		.from(item)
 		.innerJoin(wishlist, eq(wishlist.id, item.wishlistId))
 		.innerJoin(user, eq(user.id, wishlist.ownerId))
-		.where(and(isNull(item.archivedAt), gt(item.createdAt, since)))
+		.where(and(isNull(item.archivedAt), isNull(item.receivedAt), gt(item.createdAt, since)))
 		.orderBy(desc(item.createdAt))
 		.all();
 	const visible = new Map<string, boolean>();
@@ -72,6 +73,10 @@ export function getUpdates(userId: string, limit = 20): { updates: Update[]; uns
 		for (const j of joins)
 			updates.push({ kind: 'joined', at: j.joinedAt.getTime(), name: j.name, username: j.username ?? j.id, image: j.image, familyName: j.familyName });
 	}
+
+	// Open invitations to join a family stay until answered, however old.
+	for (const r of familyRequestsFor(userId))
+		updates.push({ kind: 'familyRequest', at: r.at.getTime(), name: r.invitedBy ?? '', image: null, familyName: r.familyName });
 
 	updates.sort((a, b) => b.at - a.at);
 	const unseen = updates.filter((u) => !seen || u.at > seen.getTime()).length;

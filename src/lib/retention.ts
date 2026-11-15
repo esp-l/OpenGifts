@@ -38,3 +38,10 @@ export function importedNamesCutoff(now: Date) {
 export function inactiveWarnFrom(now: Date) {
 	return new Date(inactiveCutoff(now).getTime() + INACTIVE_WARN_DAYS * DAY);
 }
+
+/** Reservations older than this get a gentle "still on?" hint for the family. */
+export const OLD_RESERVATION_DAYS = 365;
+
+export function oldReservationCutoff(now: Date) {
+	return new Date(now.getTime() - OLD_RESERVATION_DAYS * DAY);
+}

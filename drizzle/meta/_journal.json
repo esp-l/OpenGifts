@@ -85,6 +85,13 @@
       "when": 1794733516799,
       "tag": "0011_gdpr",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1794735273660,
+      "tag": "0012_received_and_family_requests",
+      "breakpoints": true
     }
   ]
 }

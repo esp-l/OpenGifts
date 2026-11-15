@@ -23,6 +23,11 @@ language, and the site default is configurable.
   or “not reservable” for mere ideas.
 - **Reserving:** reserve alone or go in on a gift together (“Reserved by Kari and Ola”), hide
   your name, ask the family for co-givers, and tick things off as bought under “My gifts”.
+- **Received gifts:** mark a wish as received (“I got this”) instead of deleting it. It moves to
+  a private archive with who it was from, which you fill in yourself and can edit later. It is
+  never taken from the reservations, so marking something early reveals nothing.
+- **Old reservations:** reservations over a year old (also imported ones) are flagged to the
+  family with a gentle “still on?” hint.
 - **Layouts:** grid, ranked (“most wanted first”), tiers and a pinboard with tile sizes;
   drag and drop to reorder.
 - **Themes:** built-in list themes (Christmas, birthday, wedding, christening), a choice of
@@ -30,7 +35,8 @@ language, and the site default is configurable.
   shared within the family.
 - **Families and groups:** people can belong to several families. Each family only sees its
   own members and their lists. Invite links either join someone to your family or let them
-  start their own.
+  start their own, and work for people who already have an account too. You can also ask people
+  from your other families to join a new one; they join once they accept.
 - **Shared lists:** a couple's wedding list can have two owners, visible to both families.
 - **Occasions:** countdowns to birthdays, Christmas Eve and list dates; the next one in the
   family is shown at the top.

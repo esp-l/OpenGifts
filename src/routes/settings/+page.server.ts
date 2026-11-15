@@ -4,7 +4,17 @@ import { APIError } from 'better-auth/api';
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.ts';
 import { user } from '#lib/server/db/schema.ts';
-import { createFamily, familiesOf, leaveFamily, membership, renameFamily } from '#lib/server/families.ts';
+import {
+	answerFamilyRequest,
+	createFamily,
+	familiesOf,
+	familyRequestsFor,
+	leaveFamily,
+	membership,
+	renameFamily,
+	suggestMembers,
+	suggestableFor
+} from '#lib/server/families.ts';
 import { deleteImage, saveImageFromFile } from '#lib/server/images.ts';
 import { createInvite, joinedThrough, listInvites, revokeInvite } from '#lib/server/invites.ts';
 import { WishlistrError, importTargets } from '#lib/server/import/run.ts';
@@ -20,7 +30,14 @@ export const load: PageServerLoad = ({ locals }) => {
 	const now = Date.now();
 	return {
 		profile: { name: me.name, email: me.email, username: me.username, birthday: me.birthday, location: me.location, image: me.image },
-		families: familiesOf(me.id).map((f) => ({ id: f.id, name: f.name, role: f.role, memberCount: f.members.length })),
+		families: familiesOf(me.id).map((f) => ({
+			id: f.id,
+			name: f.name,
+			role: f.role,
+			memberCount: f.members.length,
+			suggestable: suggestableFor(f.id, me.id)
+		})),
+		familyRequests: familyRequestsFor(me.id).map((r) => ({ familyId: r.familyId, familyName: r.familyName, invitedBy: r.invitedBy })),
 		invites: listInvites(me.id).map(({ invite: i, familyName }) => ({
 			code: i.code,
 			kind: i.kind,
@@ -166,5 +183,19 @@ export const actions: Actions = {
 	leaveFamily: async ({ locals, request }) => {
 		if (!locals.user) redirect(303, '/login');
 		leaveFamily(String((await request.formData()).get('familyId')), locals.user.id);
+	},
+
+	/** Asks people the user already knows (from their other families) to join this one. */
+	suggestMembers: async ({ locals, request }) => {
+		if (!locals.user) redirect(303, '/login');
+		const form = await request.formData();
+		const n = suggestMembers(String(form.get('familyId')), locals.user.id, form.getAll('userId').map(String));
+		return { section: 'families', ok: true, asked: n };
+	},
+
+	answerFamilyRequest: async ({ locals, request }) => {
+		if (!locals.user) redirect(303, '/login');
+		const form = await request.formData();
+		answerFamilyRequest(locals.user.id, String(form.get('familyId')), form.get('accept') === '1');
 	}
 };

@@ -187,6 +187,11 @@ export const item = sqliteTable(
 		tileSize: text('tile_size', { enum: TILE_SIZES }).notNull().default('m'),
 		/** Set when the owner deletes an item that someone had reserved. */
 		archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+		/**
+		 * The owner got it: it leaves the list for their private "Received" archive. Who it was
+		 * from is whatever the owner enters (item_giver), never read from reservations.
+		 */
+		receivedAt: integer('received_at', { mode: 'timestamp_ms' }),
 		createdAt: createdAt()
 	},
 	(t) => [index('item_wishlist_idx').on(t.wishlistId)]
@@ -220,6 +225,41 @@ export const reservation = sqliteTable(
 		createdAt: createdAt()
 	},
 	(t) => [index('reservation_item_idx').on(t.itemId), index('reservation_reserver_idx').on(t.reserverId)]
+);
+
+/** Who a received gift was from, as the recipient remembers it. A person here, or just a name. */
+export const itemGiver = sqliteTable(
+	'item_giver',
+	{
+		id: text('id').primaryKey().$defaultFn(newId),
+		itemId: text('item_id')
+			.notNull()
+			.references(() => item.id, { onDelete: 'cascade' }),
+		/** Set when it's someone with an account; the name is kept if they later leave. */
+		userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+		name: text('name').notNull(),
+		addedAt: createdAt()
+	},
+	(t) => [index('item_giver_item_idx').on(t.itemId)]
+);
+
+/**
+ * Someone in a family suggested adding a person who already has an account. They join only
+ * once they accept, since joining shows their lists to new people.
+ */
+export const familyRequest = sqliteTable(
+	'family_request',
+	{
+		familyId: text('family_id')
+			.notNull()
+			.references(() => family.id, { onDelete: 'cascade' }),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		invitedById: text('invited_by_id').references(() => user.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [primaryKey({ columns: [t.familyId, t.userId] }), index('family_request_user_idx').on(t.userId)]
 );
 
 /** Co-givers who share a reservation ("Reservert av Kari og Ola"). */

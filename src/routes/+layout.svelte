@@ -5,7 +5,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
-	import { Gift, Users, Settings, LogOut, Sun, Moon, MoonStar, Plus, ChevronDown, ListChecks } from '@lucide/svelte';
+	import { Gift, Users, Settings, LogOut, Sun, Moon, MoonStar, Plus, ChevronDown, ListChecks, PackageCheck } from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import UpdatesBell from '#lib/components/UpdatesBell.svelte';
 	import OccasionBanner from '#lib/components/OccasionBanner.svelte';
@@ -131,6 +131,9 @@
 					</button>
 					{#if menuOpen}
 						<div class="card absolute right-0 z-40 mt-2 w-56 overflow-hidden p-1" role="menu">
+							<a href="/received" class="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm hover:bg-surface-2" role="menuitem" onclick={() => (menuOpen = false)}>
+								<PackageCheck size={16} /> {t('received.navLink')}
+							</a>
 							<a href="/settings" class="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm hover:bg-surface-2" role="menuitem" onclick={() => (menuOpen = false)}>
 								<Settings size={16} /> {t('nav.settings')}
 							</a>

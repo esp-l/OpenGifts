@@ -7,7 +7,8 @@
 
 	type Update =
 		| { kind: 'items'; at: number; names: string[]; username: string; image: string | null; listTitle: string; listSlug: string; count: number }
-		| { kind: 'joined'; at: number; name: string; username: string; image: string | null; familyName: string };
+		| { kind: 'joined'; at: number; name: string; username: string; image: string | null; familyName: string }
+		| { kind: 'familyRequest'; at: number; name: string; image: string | null; familyName: string };
 
 	let { data }: { data: { updates: Update[]; unseen: number } } = $props();
 	const i18n = useI18n();
@@ -60,7 +61,7 @@
 					{#each data.updates as u, i (i)}
 						<li>
 							<a
-								href={u.kind === 'items' ? userPath(u.username, u.listSlug) : userPath(u.username)}
+								href={u.kind === 'items' ? userPath(u.username, u.listSlug) : u.kind === 'joined' ? userPath(u.username) : '/settings#families'}
 								class="flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-surface-2"
 								onclick={() => (open = false)}
 							>
@@ -69,8 +70,10 @@
 									{#if u.kind === 'items'}
 										<strong>{nameOf(u)}</strong> {t('nav.addedWishes', { n: u.count })}
 										<em class="not-italic text-accent">{u.listTitle}</em>
-									{:else}
+									{:else if u.kind === 'joined'}
 										<strong>{u.name}</strong> {t('nav.joined', { family: u.familyName })}
+									{:else}
+										<strong>{u.name}</strong> {t('nav.askedToJoin', { family: u.familyName })}
 									{/if}
 									<span class="block text-xs text-muted">{timeAgo(u.at, i18n.lang)}</span>
 								</span>

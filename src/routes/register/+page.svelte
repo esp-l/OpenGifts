@@ -16,7 +16,30 @@
 
 <div class="mx-auto max-w-md py-8">
 	<div class="mb-4 flex justify-end"><LanguagePicker /></div>
-	{#if !allowed}
+	{#if data.signedIn}
+		<!-- They already have an account: join the family instead of signing up again. -->
+		<div class="card p-8">
+			<h1 class="mb-2 flex items-center gap-2 text-2xl font-black"><PartyPopper class="text-accent" /> {t('auth.joinExistingTitle')}</h1>
+			{#if !data.inviteValid}
+				<p class="text-muted">{t('auth.inviteBad')}</p>
+			{:else if data.startsFamily}
+				<p class="text-muted">{t('auth.newFamilyExisting')}</p>
+				<a href="/settings#families" class="btn-ghost mt-6">{t('auth.toSettings')}</a>
+			{:else if data.alreadyMember}
+				<p class="text-muted">{t('auth.alreadyMember', { family: data.familyName ?? '' })}</p>
+				<a href="/people" class="btn-ghost mt-6">{t('auth.toFamily')}</a>
+			{:else}
+				<p>{t('auth.joinExistingText', { who: data.invitedBy ?? t('auth.someone'), family: data.familyName ?? '' })}</p>
+				<p class="mt-2 text-sm text-muted">{t('settings.requestHint')}</p>
+				{#if data.wishlistrUser}<p class="mt-2 text-sm text-muted">{t('auth.wishlistrExisting')}</p>{/if}
+				<form method="post" action="/join" class="mt-6" use:enhance>
+					<input type="hidden" name="invite" value={data.code} />
+					{#if form?.message}<p class="mb-3 text-sm text-danger">{form.message}</p>{/if}
+					<button class="btn-primary">{t('auth.joinExistingButton', { family: data.familyName ?? '' })}</button>
+				</form>
+			{/if}
+		</div>
+	{:else if !allowed}
 		<div class="card p-8 text-center">
 			<h1 class="mb-2 text-2xl font-black">{t('auth.needInvite')}</h1>
 			<p class="text-muted">
@@ -36,6 +59,12 @@
 				{t('auth.joinFamilyText', { who: data.invitedBy ?? t('auth.someone') })} <strong class="text-ink">{data.familyName}</strong>.
 			{/if}
 		</p>
+		{#if !data.firstRun && !data.startsFamily}
+			<p class="mb-6 rounded-xl border border-line p-3 text-sm">
+				{t('auth.haveAccountJoin')}
+				<a href="/login?next={encodeURIComponent(`/register?invite=${data.code}`)}" class="font-semibold text-accent hover:underline">{t('auth.signInToJoin')}</a>
+			</p>
+		{/if}
 		{#if data.wishlistrUser}
 			<p class="mb-6 flex gap-2 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm">
 				<Download size={16} class="mt-0.5 shrink-0 text-accent" />

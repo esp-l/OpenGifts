@@ -5,16 +5,16 @@ import { APIError } from 'better-auth/api';
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.ts';
 import { family, user } from '#lib/server/db/schema.ts';
-import { addMember, createFamily } from '#lib/server/families.ts';
+import { addMember, clearFamilyRequest, createFamily, membership } from '#lib/server/families.ts';
 import { claimInvite, findUsableInvite, releaseInvite, userCount } from '#lib/server/invites.ts';
 import { importForNewMember } from '#lib/server/import/invited.ts';
 import { translator } from '#lib/i18n/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals, url }) => {
-	if (locals.user) redirect(303, '/');
-	const firstRun = userCount() === 0;
 	const code = url.searchParams.get('invite') ?? '';
+	if (locals.user && !code) redirect(303, '/');
+	const firstRun = userCount() === 0;
 	const invite = code ? findUsableInvite(code) : undefined;
 	const invitedBy = invite
 		? (db.select({ name: user.name }).from(user).where(eq(user.id, invite.createdById)).get()?.name ?? null)
@@ -30,7 +30,10 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		familyName,
 		startsFamily: firstRun || invite?.kind === 'new_family',
 		forName: invite?.forName ?? null,
-		wishlistrUser: invite?.wishlistrUser ?? null
+		wishlistrUser: invite?.wishlistrUser ?? null,
+		/** Someone who already has an account opened an invite: offer to join instead of signing up. */
+		signedIn: !!locals.user,
+		alreadyMember: !!(locals.user && invite?.familyId && membership(invite.familyId, locals.user.id))
 	};
 };
 
@@ -77,7 +80,10 @@ export const actions: Actions = {
 				.run();
 			userId = res.user.id;
 			if (startsFamily) createFamily(values.familyName || t('catalog.defaults.familyOf', { name: values.name }), res.user.id);
-			else if (invite?.familyId) addMember(invite.familyId, res.user.id);
+			else if (invite?.familyId) {
+				addMember(invite.familyId, res.user.id);
+				clearFamilyRequest(invite.familyId, res.user.id);
+			}
 		} catch (e) {
 			if (invite) releaseInvite(values.code);
 			if (e instanceof APIError) {

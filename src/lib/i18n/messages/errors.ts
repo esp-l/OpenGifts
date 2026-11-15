@@ -18,6 +18,7 @@ export default defineMessages({
 		claimFirst: 'Someone needs to claim this reservation first',
 		cannotChangeOwnAdmin: "You can't change your own admin rights",
 		deleteSelfInSettings: 'Delete your own account under Settings',
+		alreadyReceived: 'This wish is already marked as received',
 		lastAdmin: "You're the site's only admin. Make someone else admin first (Site setup), then delete the account.",
 		anonymousJoin: 'This reservation is anonymous. Ask the person who reserved it to add you',
 		// owners
@@ -109,6 +110,7 @@ export default defineMessages({
 		claimFirst: 'Noen må ta over denne reservasjonen først',
 		cannotChangeOwnAdmin: 'Du kan ikke endre dine egne administratorrettigheter',
 		deleteSelfInSettings: 'Slett din egen konto under Innstillinger',
+		alreadyReceived: 'Dette ønsket er allerede merket som mottatt',
 		lastAdmin: 'Du er sidens eneste administrator. Gjør noen andre til administrator først (Oppsett av siden), og slett så kontoen.',
 		anonymousJoin: 'Denne reservasjonen er anonym. Be den som reserverte om å legge deg til',
 		defaultNotShareable: 'Hovedlisten din kan ikke deles. Lag en egen liste, f.eks. «Bryllup».',

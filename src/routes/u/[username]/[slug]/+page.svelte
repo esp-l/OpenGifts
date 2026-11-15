@@ -28,6 +28,7 @@
 	import ItemModal from '#lib/components/ItemModal.svelte';
 	import ListSettingsModal from '#lib/components/ListSettingsModal.svelte';
 	import ReserveModal from '#lib/components/ReserveModal.svelte';
+	import ReceivedModal from '#lib/components/ReceivedModal.svelte';
 	import ShareGiftModal from '#lib/components/ShareGiftModal.svelte';
 	import SortableZone from '#lib/components/SortableZone.svelte';
 	import Countdown from '#lib/components/Countdown.svelte';
@@ -67,6 +68,7 @@
 	let settingsOpen = $state(false);
 	let newListOpen = $state(false);
 	let reserving = $state<ItemView | null>(null);
+	let receiving = $state<ItemView | null>(null);
 	let joining = $state<ItemView | null>(null);
 	let partnering = $state<ItemView | null>(null);
 
@@ -180,6 +182,7 @@
 		{canReserve}
 		res={data.reservations?.[item.id]}
 		onedit={openEdit}
+		onreceive={(i) => (receiving = i)}
 		{onaction}
 	/>
 {/snippet}
@@ -479,6 +482,9 @@
 		packs={data.packs ?? []}
 	/>
 	<ListSettingsModal bind:open={newListOpen} packs={data.packs ?? []} />
+{/if}
+{#if data.isOwner && data.giverCandidates}
+	<ReceivedModal bind:item={receiving} candidates={data.giverCandidates} />
 {/if}
 {#if canReserve}
 	<ReserveModal bind:item={reserving} res={reserving ? data.reservations?.[reserving.id] : undefined} ownerName={firstName} />

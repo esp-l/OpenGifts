@@ -15,6 +15,7 @@
  */
 import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { AppError } from '#lib/i18n/index.ts';
+import { oldReservationCutoff } from '#lib/retention.ts';
 import { db } from './db';
 import { deleteImage } from './images';
 import { localizeDefaultName } from './defaultNames';
@@ -57,6 +58,8 @@ export interface ItemReservations {
 		seeking: boolean;
 		note: string | null;
 		imported: ImportedFrom | null;
+		/** Made over a year ago (for imports: on the old site): worth checking it's still on. */
+		old: boolean;
 	} | null;
 	/** Other groups' reservations; `people` is null when the group chose to stay anonymous. */
 	others: {
@@ -69,6 +72,7 @@ export interface ItemReservations {
 		imported: ImportedFrom | null;
 		/** Imported and not yet claimed by anyone here: claim it or clear it. */
 		unclaimed: boolean;
+		old: boolean;
 	}[];
 }
 
@@ -120,8 +124,10 @@ export function reservationsFor(
 		.map((x) => x.r);
 	const people = participants(rows.map((r) => r.id));
 
+	const oldBefore = oldReservationCutoff(new Date()).getTime();
 	const out: Record<string, ItemReservations> = {};
 	for (const r of rows) {
+		const old = r.createdAt.getTime() < oldBefore;
 		const entry = (out[r.itemId] ??= { reservedQty: 0, mine: null, others: [] });
 		entry.reservedQty += r.quantity;
 		const group = people.get(r.id) ?? [];
@@ -135,7 +141,8 @@ export function reservationsFor(
 				with: group.filter((p) => p.id !== viewer.id),
 				seeking: r.seekingPartners,
 				note: r.note,
-				imported: importedInfo(r)
+				imported: importedInfo(r),
+				old
 			};
 		} else {
 			const unclaimed = !r.reserverId;
@@ -146,7 +153,8 @@ export function reservationsFor(
 				seeking: r.seekingPartners,
 				note: r.seekingPartners ? r.note : null,
 				imported: importedInfo(r),
-				unclaimed
+				unclaimed,
+				old
 			});
 		}
 	}
@@ -163,7 +171,7 @@ function familyItem(viewer: Viewer, itemId: string) {
 		.innerJoin(wishlist, eq(wishlist.id, item.wishlistId))
 		.where(eq(item.id, itemId))
 		.get();
-	if (!row || row.item.archivedAt) throw new ReservationError('errors.itemGone');
+	if (!row || row.item.archivedAt || row.item.receivedAt) throw new ReservationError('errors.itemGone');
 	if (isListOwner(viewer.id, row.list)) throw new ReservationError('errors.ownList');
 	if (!sharesFamilyWithOwners(viewer.id, row.list)) throw new ReservationError('errors.notFamily');
 	return row;
@@ -480,6 +488,7 @@ export function listSeekingGifts(viewer: Viewer) {
 			and(
 				eq(reservation.seekingPartners, true),
 				isNull(item.archivedAt),
+				isNull(item.receivedAt),
 				eq(item.reservable, true)
 			)
 		)

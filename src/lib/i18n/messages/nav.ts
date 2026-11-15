@@ -23,7 +23,8 @@ export default defineMessages({
 		newSince: 'New since last time',
 		nothingNew: 'Nothing new in the last two weeks.',
 		addedWishes: ({ n }: { n: number }) => (n === 1 ? 'added a new wish to' : `added ${n} new wishes to`),
-		joined: ({ family }: { family: string }) => `joined ${family}`
+		joined: ({ family }: { family: string }) => `joined ${family}`,
+		askedToJoin: ({ family }: { family: string }) => `asks you to join ${family}`
 	},
 	nb: {
 		myLists: 'Mine lister',
@@ -47,6 +48,7 @@ export default defineMessages({
 		newSince: 'Nytt siden sist',
 		nothingNew: 'Ingenting nytt de siste to ukene.',
 		addedWishes: ({ n }) => (n === 1 ? 'la til et nytt ønske i' : `la til ${n} nye ønsker i`),
-		joined: ({ family }) => `ble med i ${family}`
+		joined: ({ family }) => `ble med i ${family}`,
+		askedToJoin: ({ family }) => `vil gjerne ha deg med i ${family}`
 	}
 });
