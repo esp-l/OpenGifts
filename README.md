@@ -42,6 +42,11 @@ language, and the site default is configurable.
   also carry someone's Wishlistr list, so it's already imported when they sign up and they're
   asked to review it.
 - **Light, dark and OLED** colour modes, remembered per device.
+- **Your data stays yours:** a privacy page explains what is stored. Everyone can download
+  their data or delete their account under Settings, and admins can delete an account on
+  request. Accounts unused for 5 years are deleted automatically, and names and comments on
+  imported reservations nobody claimed are cleared after 180 days. The periods live in
+  `src/lib/retention.ts`.
 
 Built with SvelteKit, SQLite (Drizzle ORM) and better-auth.
 
@@ -59,6 +64,9 @@ starts the first family. You're taken to **Site setup**, where you enter who run
 and an optional welcome message for new members (you can change it later under Settings).
 Invite everyone else from **Settings → Invite someone**. Admins can make other people admins
 on the **Site setup** page.
+
+Night-time housekeeping (price updates and the clean-up above) runs once a night between 03:00
+and 06:00 in the configured `TZ`.
 
 Everything the site stores lives in `./data` (`wishlist.db` and `uploads/`). To back up, copy
 that folder, or run `sqlite3 data/wishlist.db ".backup backup.db"` while it runs.

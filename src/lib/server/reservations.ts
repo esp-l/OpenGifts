@@ -13,10 +13,11 @@
  * like any other reservation, show the name and comment from the old site, and anyone in
  * the family can claim one as theirs or clear it.
  */
-import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { AppError } from '#lib/i18n/index.ts';
 import { db } from './db';
 import { deleteImage } from './images';
+import { localizeDefaultName } from './defaultNames';
 import { peerIds } from './families';
 import { isListOwner, ownerIdsOf, ownerUsers, ownersPeerIds, sharesFamilyWithOwners } from './owners';
 import {
@@ -371,6 +372,7 @@ export function addImportedReservation(
 			importedFrom: from.source,
 			importedName: from.name,
 			importedComment: from.comment,
+			importedAt: new Date(),
 			...(from.reservedAt ? { createdAt: from.reservedAt } : {})
 		})
 		.run();
@@ -452,6 +454,7 @@ export function listMyGifts(viewer: Viewer) {
 	const people = participants(rows.map((r) => r.reservation.id));
 	return rows.map((r) => ({
 		...r,
+		wishlist: { ...r.wishlist, title: localizeDefaultName(r.wishlist.title) },
 		with: (people.get(r.reservation.id) ?? []).filter((p) => p.id !== viewer.id),
 		owners: ownerUsers(r.wishlist).map((u) => ({ id: u.id, name: u.name, username: u.username, image: u.image, birthday: u.birthday }))
 	}));
@@ -491,7 +494,28 @@ export function listSeekingGifts(viewer: Viewer) {
 		})
 		.map((r) => ({
 			...r,
+			wishlist: { ...r.wishlist, title: localizeDefaultName(r.wishlist.title) },
 			ownerNames: ownerUsers(r.wishlist).map((u) => u.name),
 			people: r.reservation.visibility === 'named' ? (people.get(r.reservation.id) ?? []) : null
 		}));
+}
+
+/**
+ * Nightly: clears the names and comments of imported reservations nobody claimed within the
+ * retention period. The reservation stays, so the gift is still held; it just reads
+ * "Reserved on Wishlistr".
+ */
+export function scrubImportedNames(cutoff: Date) {
+	return db
+		.update(reservation)
+		.set({ importedName: null, importedComment: null })
+		.where(
+			and(
+				isNotNull(reservation.importedFrom),
+				isNull(reservation.reserverId),
+				lt(reservation.importedAt, cutoff),
+				or(isNotNull(reservation.importedName), isNotNull(reservation.importedComment))
+			)
+		)
+		.run().changes;
 }

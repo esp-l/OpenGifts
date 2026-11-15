@@ -165,7 +165,8 @@
 <main class="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:pt-8 sm:pb-24">
 	{@render children()}
 	<footer class="mt-16 text-center text-xs text-muted">
-		<a href={PROJECT_URL} target="_blank" rel="noopener noreferrer" class="hover:text-accent hover:underline">OpenGifts</a> · {t('nav.openSource')}
+		<a href={PROJECT_URL} target="_blank" rel="noopener noreferrer" class="hover:text-accent hover:underline">OpenGifts</a> · {t('nav.openSource')} ·
+		<a href="/privacy" class="hover:text-accent hover:underline">{t('auth.privacy')}</a>
 	</footer>
 </main>
 

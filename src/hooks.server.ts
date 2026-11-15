@@ -9,10 +9,11 @@ import { DEFAULT_LANGUAGE } from '$app/env/private';
 import { db } from '#lib/server/db/index.ts';
 import { user } from '#lib/server/db/schema.ts';
 import { isLang, type Lang } from '#lib/i18n/index.ts';
-import { startNightlyPriceRefresh } from '#lib/server/prices.ts';
+import { startNightlyJobs } from '#lib/server/nightly.ts';
+import { touchActivity } from '#lib/server/accounts.ts';
 
 export const init: ServerInit = () => {
-	if (!building) startNightlyPriceRefresh();
+	if (!building) startNightlyJobs();
 };
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -65,6 +66,8 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	if (session) {
 		event.locals.session = session.session;
 		event.locals.user = session.user;
+		// For deleting inactive accounts after the retention period (see retention.ts).
+		touchActivity(session.user.id);
 	}
 
 	event.locals.lang = pickLanguage(event.locals.user?.id, event.cookies.get('lang'));

@@ -31,7 +31,9 @@ export const user = sqliteTable('user', {
 	 * JSON (ImportNotice in import/invited.ts): a list imported for this person when they
 	 * signed up, shown on the welcome page and their list until they've reviewed it.
 	 */
-	importNotice: text('import_notice')
+	importNotice: text('import_notice'),
+	/** Last time they used the site (updated at most twice a day); inactive accounts are deleted. */
+	lastActiveAt: integer('last_active_at', { mode: 'timestamp_ms' })
 });
 
 export const session = sqliteTable(

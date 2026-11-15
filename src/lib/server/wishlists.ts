@@ -31,7 +31,7 @@ export function slugify(text: string): string {
 	);
 }
 
-function uniqueSlug(ownerId: string, title: string, excludeId?: string): string {
+export function uniqueSlug(ownerId: string, title: string, excludeId?: string): string {
 	const base = slugify(title);
 	const taken = new Set(
 		db

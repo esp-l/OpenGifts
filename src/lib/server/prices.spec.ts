@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
-import { item, siteSetting, user } from './db/schema';
+import { item, user } from './db/schema';
 import { newId } from './id';
 import { createItem } from './items';
-import { maybeRefreshPrices, plausiblePrice, refreshPrices } from './prices';
+import { plausiblePrice, refreshPrices } from './prices';
 import { createDefaultWishlist } from './wishlists';
 
 function listOf() {
@@ -13,8 +13,6 @@ function listOf() {
 }
 const base = { description: null, priceMax: null, currency: 'NOK', quantity: 1, tierId: null };
 const get = (id: string) => db.select().from(item).where(eq(item.id, id)).get()!;
-
-const noScrape = async () => ({ priceMin: null, priceMax: null, currency: null });
 
 describe('nightly price updates', () => {
 	it('updates only tracked prices, and keeps the old one when the shop has none', async () => {
@@ -76,14 +74,5 @@ describe('nightly price updates', () => {
 		expect(plausiblePrice({ priceMin: 1000, currency: 'NOK' }, { priceMin: 2500, currency: 'NOK' })).toBe(true);
 		expect(plausiblePrice({ priceMin: 1000, currency: 'NOK' }, { priceMin: 2501, currency: 'NOK' })).toBe(false);
 		expect(plausiblePrice({ priceMin: 1000, currency: 'NOK' }, { priceMin: 0, currency: 'NOK' })).toBe(false);
-	});
-
-	it('runs at most once a night, between 03:00 and 06:00', async () => {
-		db.delete(siteSetting).where(eq(siteSetting.key, 'prices_refreshed_on')).run();
-		expect(await maybeRefreshPrices(new Date(2026, 10, 16, 2, 59), noScrape)).toBeNull();
-		expect(await maybeRefreshPrices(new Date(2026, 10, 15, 14, 0), noScrape)).toBeNull();
-		expect(await maybeRefreshPrices(new Date(2026, 10, 16, 3, 0), noScrape)).not.toBeNull();
-		expect(await maybeRefreshPrices(new Date(2026, 10, 16, 5, 45), noScrape)).toBeNull();
-		expect(await maybeRefreshPrices(new Date(2026, 10, 17, 3, 15), noScrape)).not.toBeNull();
 	});
 });

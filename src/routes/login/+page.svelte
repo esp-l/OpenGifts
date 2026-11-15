@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import { LoaderCircle } from '@lucide/svelte';
 	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
@@ -16,6 +17,9 @@
 	<div class="mb-4 flex justify-end"><LanguagePicker /></div>
 	<h1 class="mb-1 text-3xl font-black">{t('auth.loginTitle')}</h1>
 	<p class="mb-6 text-muted">{t('auth.loginSub')}</p>
+	{#if page.url.searchParams.has('deleted')}
+		<p class="mb-6 rounded-xl border border-mint/40 bg-mint/10 p-3 text-sm">{t('auth.accountDeleted')}</p>
+	{/if}
 	<form
 		method="post"
 		class="card grid gap-4 p-6"

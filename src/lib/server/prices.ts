@@ -13,7 +13,7 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { CURRENCIES } from '#lib/price.ts';
 import { db } from './db';
-import { item, siteSetting } from './db/schema';
+import { item } from './db/schema';
 import { pool } from './pool';
 import { scrapeProduct } from './scrape';
 
@@ -59,41 +59,4 @@ export async function refreshPrices(scrape: Scrape = scrapeProduct, now = new Da
 			.run();
 	});
 	return { checked: rows.length, changed, rejected };
-}
-
-const LAST_RUN = 'prices_refreshed_on';
-/** Local hours (TZ) in which the night's run may start: 03:00 to 06:00. */
-const RUN_FROM_HOUR = 3;
-const RUN_UNTIL_HOUR = 6;
-
-function localDay(d: Date) {
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** Runs the refresh once a night, between 03:00 and 06:00 local time. Safe to call often. */
-export async function maybeRefreshPrices(now = new Date(), scrape: Scrape = scrapeProduct) {
-	if (now.getHours() < RUN_FROM_HOUR || now.getHours() >= RUN_UNTIL_HOUR) return null;
-	const today = localDay(now);
-	const last = db.select().from(siteSetting).where(eq(siteSetting.key, LAST_RUN)).get()?.value;
-	if (last === today) return null;
-	// Claimed before running, so a restart mid-run doesn't start a second pass the same night.
-	db.insert(siteSetting)
-		.values({ key: LAST_RUN, value: today })
-		.onConflictDoUpdate({ target: siteSetting.key, set: { value: today } })
-		.run();
-	return refreshPrices(scrape, now);
-}
-
-let timer: ReturnType<typeof setInterval> | null = null;
-
-/** Started once from hooks.server.ts. Wakes every 15 minutes to see whether tonight's run is due. */
-export function startNightlyPriceRefresh() {
-	if (timer) return;
-	const tick = () =>
-		maybeRefreshPrices()
-			.then((r) => r && console.log(`price refresh: ${r.checked} checked, ${r.changed} changed, ${r.rejected} odd readings ignored`))
-			.catch((e) => console.error('price refresh failed', e));
-	timer = setInterval(tick, 15 * 60 * 1000);
-	timer.unref?.();
-	void tick();
 }

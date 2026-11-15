@@ -18,6 +18,7 @@ import {
 } from '#lib/server/reservations.ts';
 import { buildWishlistView, canViewList } from '#lib/server/views.ts';
 import { dismissImportNotice, getImportNotice } from '#lib/server/import/invited.ts';
+import { localizeDefaultName } from '#lib/server/defaultNames.ts';
 import { OwnerError, addCoOwner, coOwnerIds, isListOwner, removeCoOwner } from '#lib/server/owners.ts';
 import {
 	createWishlist,
@@ -226,7 +227,8 @@ export const actions: Actions = {
 		const updated = updateWishlist(list, {
 			...look,
 			eventDate: list.isDefault ? null : parseDate(form.get('eventDate')),
-			title,
+			// The default title is shown translated; saving it as shown isn't a rename (and mustn't change the link).
+			title: title === localizeDefaultName(list.title) ? list.title : title,
 			description: text(form, 'description', 500),
 			visibility: (VISIBILITIES as readonly string[]).includes(visibility)
 				? (visibility as (typeof VISIBILITIES)[number])

@@ -78,6 +78,13 @@
       "when": 1794732499825,
       "tag": "0010_invite_import",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1794733516799,
+      "tag": "0011_gdpr",
+      "breakpoints": true
     }
   ]
 }

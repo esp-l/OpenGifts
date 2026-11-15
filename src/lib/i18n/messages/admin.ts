@@ -23,7 +23,12 @@ export default defineMessages({
 		makeAdmin: 'Make admin',
 		removeAdmin: 'Remove admin',
 		confirmMake: ({ name }: { name: string }) => `Make ${name} an admin? They can change the site setup and manage admins.`,
-		confirmRemove: ({ name }: { name: string }) => `Remove ${name}'s admin rights?`
+		confirmRemove: ({ name }: { name: string }) => `Remove ${name}'s admin rights?`,
+		lastActive: ({ date }: { date: string }) => `last active ${date}`,
+		deletionSoon: ({ date }: { date: string }) => `Inactive: will be deleted ${date}`,
+		deleteUser: 'Delete account',
+		confirmDelete: ({ name }: { name: string }) =>
+			`Delete ${name}'s account and everything in it? Only do this if they asked you to. It can't be undone.`
 	},
 	nb: {
 		title: 'Oppsett av siden',
@@ -46,6 +51,10 @@ export default defineMessages({
 		makeAdmin: 'Gjør til administrator',
 		removeAdmin: 'Fjern som administrator',
 		confirmMake: ({ name }) => `Gjøre ${name} til administrator? De kan endre oppsettet av siden og styre administratorer.`,
-		confirmRemove: ({ name }) => `Fjerne administratorrettighetene til ${name}?`
+		confirmRemove: ({ name }) => `Fjerne administratorrettighetene til ${name}?`,
+		lastActive: ({ date }) => `sist aktiv ${date}`,
+		deletionSoon: ({ date }) => `Inaktiv: slettes ${date}`,
+		deleteUser: 'Slett kontoen',
+		confirmDelete: ({ name }) => `Slette kontoen til ${name} og alt i den? Gjør dette bare hvis de har bedt om det. Det kan ikke angres.`
 	}
 });

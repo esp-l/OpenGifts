@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import { Copy, Check, LogOut, Plus, Users, Home, Palette, Settings2, Download, LoaderCircle } from '@lucide/svelte';
+	import { Copy, Check, LogOut, Plus, Users, Home, Palette, Settings2, Download, LoaderCircle, FileDown, Trash2 } from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import WishlistrImport from '#lib/components/WishlistrImport.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
@@ -266,6 +266,36 @@
 			{#if data.joined.length}
 				<p class="mt-4 text-xs text-muted">{t('settings.joinedVia', { names: data.joined.map((j) => j.name).join(', ') })}</p>
 			{/if}
+		</section>
+
+		<!-- Your data -->
+		<section class="card p-6">
+			<h2 class="mb-1 text-lg font-extrabold">{t('settings.yourData')}</h2>
+			<p class="mb-4 text-sm text-muted">
+				{t('settings.yourDataText')}
+				<a href="/privacy" class="text-accent hover:underline">{t('settings.privacyLink')}</a>
+			</p>
+			<a href="/settings/export" class="btn-ghost" download><FileDown size={16} /> {t('settings.export')}</a>
+
+			<details class="mt-6 rounded-xl border border-danger/40 p-4" open={msg('delete') != null}>
+				<summary class="cursor-pointer font-bold text-danger">{t('settings.deleteAccount')}</summary>
+				<p class="mt-2 text-sm">{t('settings.deleteText')}</p>
+				<form
+					method="post"
+					action="?/deleteAccount"
+					class="mt-4 grid gap-3 sm:max-w-sm"
+					use:enhance={({ cancel }) => {
+						if (!confirm(t('settings.deleteConfirm'))) cancel();
+					}}
+				>
+					<label>
+						<span class="label">{t('settings.deletePassword')}</span>
+						<input class="input" type="password" name="password" autocomplete="current-password" required />
+					</label>
+					{#if msg('delete')?.message}<p class="text-sm text-danger">{msg('delete')?.message}</p>{/if}
+					<button class="btn justify-self-start bg-danger px-4 py-2 text-white hover:opacity-90"><Trash2 size={16} /> {t('settings.deleteButton')}</button>
+				</form>
+			</details>
 		</section>
 	</div>
 </div>

@@ -21,8 +21,7 @@
 			<LanguagePicker />
 		</div>
 		<h1 class="text-4xl leading-tight font-black sm:text-5xl">
-			{t('auth.heroLine1')}<br /><span class="text-accent">{t('auth.heroSurprises')}</span>
-			{t('auth.heroLine2')}
+			{t('auth.heroTitle')} <span class="text-accent">{t('auth.heroAccent')}</span>
 		</h1>
 		<p class="mt-4 max-w-md text-lg text-muted">{t('auth.heroText')}</p>
 		<div class="mt-8 flex flex-wrap gap-3">

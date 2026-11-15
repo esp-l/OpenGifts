@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Check, Settings2, ShieldCheck, Shield } from '@lucide/svelte';
+	import { Check, Settings2, ShieldCheck, Shield, Trash2, Clock } from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	const { t } = useI18n();
+	const i18n = useI18n();
+	const t = i18n.t;
+	const fmt = (ms: number) => new Date(ms).toLocaleDateString(i18n.lang === 'nb' ? 'nb-NO' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 </script>
 
 <svelte:head><title>{t('admin.title')} · OpenGifts</title></svelte:head>
@@ -50,7 +52,10 @@
 						<Avatar name={u.name} image={u.image} size={32} />
 						<span class="min-w-0 flex-1">
 							<strong class="block truncate">{u.name}</strong>
-							<span class="block truncate text-xs text-muted">@{u.username}{#if u.isAdmin} · {t('admin.isAdmin')}{/if}</span>
+							<span class="block truncate text-xs text-muted">@{u.username}{#if u.isAdmin} · {t('admin.isAdmin')}{/if} · {t('admin.lastActive', { date: fmt(u.lastActiveAt) })}</span>
+							{#if u.deletionSoon}
+								<span class="flex items-center gap-1 text-xs font-semibold text-gold"><Clock size={12} /> {t('admin.deletionSoon', { date: fmt(u.deletesOn) })}</span>
+							{/if}
 						</span>
 						{#if u.id === data.me}
 							<span class="text-xs text-muted">{t('admin.you')}</span>
@@ -68,6 +73,17 @@
 								<button class="btn-ghost px-3 py-1.5 text-xs whitespace-nowrap">
 									{#if u.isAdmin}<Shield size={14} /> {t('admin.removeAdmin')}{:else}<ShieldCheck size={14} /> {t('admin.makeAdmin')}{/if}
 								</button>
+							</form>
+							<form
+								method="post"
+								action="?/deleteUser"
+								use:enhance={({ cancel }) => {
+									if (!confirm(t('admin.confirmDelete', { name: u.name }))) cancel();
+									return async ({ update }) => update({ reset: false });
+								}}
+							>
+								<input type="hidden" name="userId" value={u.id} />
+								<button class="btn-quiet px-2 py-1.5 text-xs text-danger" title={t('admin.deleteUser')} aria-label={t('admin.deleteUser')}><Trash2 size={14} /></button>
 							</form>
 						{/if}
 					</li>

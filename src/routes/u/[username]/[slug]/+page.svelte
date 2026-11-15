@@ -260,7 +260,7 @@
 			{/each}
 			{#if data.isOwner}
 				<button class="shrink-0 rounded-full border border-dashed border-line px-4 py-1.5 text-sm font-semibold text-muted hover:text-ink" onclick={() => (newListOpen = true)}>
-					<Plus size={13} class="inline" /> Ny liste
+					<Plus size={13} class="inline" /> {t('list.newList')}
 				</button>
 			{/if}
 		</nav>

@@ -11,6 +11,7 @@ import { WishlistrError, importTargets } from '#lib/server/import/run.ts';
 import { fetchWishlistr, parseWishlistrInput } from '#lib/server/import/wishlistr.ts';
 import { errMsg, msg } from '#lib/server/i18n.ts';
 import { getSiteSettings } from '#lib/server/site.ts';
+import { AccountError, deleteAccount } from '#lib/server/accounts.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals }) => {
@@ -121,6 +122,25 @@ export const actions: Actions = {
 			wishlistrUser
 		});
 		return { section: 'invites', ok: true, created: invite.code };
+	},
+
+	/** Deletes the account for good, after checking the password once more. */
+	deleteAccount: async ({ locals, request }) => {
+		if (!locals.user) redirect(303, '/login');
+		const form = await request.formData();
+		try {
+			await auth.api.verifyPassword({ body: { password: String(form.get('password') ?? '') }, headers: request.headers });
+		} catch (e) {
+			if (e instanceof APIError) return fail(400, { section: 'delete', message: msg('errors.wrongPassword') });
+			throw e;
+		}
+		try {
+			await deleteAccount(locals.user.id);
+		} catch (e) {
+			if (e instanceof AccountError) return fail(400, { section: 'delete', message: errMsg(e) });
+			throw e;
+		}
+		redirect(303, '/login?deleted=1');
 	},
 
 	revokeInvite: async ({ locals, request }) => {

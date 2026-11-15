@@ -215,6 +215,8 @@ export const reservation = sqliteTable(
 		importedFrom: text('imported_from'),
 		importedName: text('imported_name'),
 		importedComment: text('imported_comment'),
+		/** When it was imported. Unclaimed, the name and comment are cleared after a while (see retention.ts). */
+		importedAt: integer('imported_at', { mode: 'timestamp_ms' }),
 		createdAt: createdAt()
 	},
 	(t) => [index('reservation_item_idx').on(t.itemId), index('reservation_reserver_idx').on(t.reserverId)]

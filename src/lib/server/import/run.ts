@@ -8,6 +8,7 @@ import { addImportedReservation } from '../reservations';
 import { coOwnedLists, isListOwner } from '../owners';
 import { scrapeProduct } from '../scrape';
 import { listWishlists } from '../wishlists';
+import { localizeDefaultName } from '../defaultNames';
 import { CURRENCIES } from '#lib/price.ts';
 import { fetchWishlistr, WishlistrError } from './wishlistr';
 
@@ -18,8 +19,8 @@ const MAX_ITEMS = 150;
 /** Lists the user can import into: their own and the ones they co-own. */
 export function importTargets(userId: string) {
 	return [
-		...listWishlists(userId).map((w) => ({ id: w.id, title: w.title, isDefault: w.isDefault, shared: false })),
-		...coOwnedLists(userId).map((c) => ({ id: c.wishlist.id, title: c.wishlist.title, isDefault: false, shared: true }))
+		...listWishlists(userId).map((w) => ({ id: w.id, title: localizeDefaultName(w.title), isDefault: w.isDefault, shared: false })),
+		...coOwnedLists(userId).map((c) => ({ id: c.wishlist.id, title: localizeDefaultName(c.wishlist.title), isDefault: false, shared: true }))
 	];
 }
 

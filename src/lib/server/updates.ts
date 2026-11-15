@@ -2,6 +2,7 @@
  * "Nytt siden sist": built only from when items were added and when people joined a
  * family. Never from reservations, so it can't reveal anything to a list owner.
  */
+import { localizeDefaultName } from './defaultNames';
 import { and, desc, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
 import { db } from './db';
 import { family, familyMember, item, user, wishlist } from './db/schema';
@@ -52,7 +53,7 @@ export function getUpdates(userId: string, limit = 20): { updates: Update[]; uns
 			names: owners.map((o) => o.name),
 			username: r.username ?? r.list.ownerId,
 			image: owners[0]?.image ?? null,
-			listTitle: r.list.title,
+			listTitle: localizeDefaultName(r.list.title),
 			listSlug: r.list.slug,
 			count: 1
 		});

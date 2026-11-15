@@ -91,6 +91,7 @@
 				</label>
 			{/if}
 			{#if form?.message}<p class="text-sm text-danger">{form.message}</p>{/if}
+			<p class="text-xs text-muted"><a href="/privacy" target="_blank" class="text-accent hover:underline">{t('auth.privacyNote')}</a></p>
 			<button class="btn-primary py-2.5" disabled={busy}>
 				{#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}
 				{busy && data.wishlistrUser ? t('auth.importingList') : t('auth.createAccount')}

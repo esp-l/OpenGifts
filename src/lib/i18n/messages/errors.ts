@@ -17,6 +17,8 @@ export default defineMessages({
 		claimOwnReserved: 'You already have a reservation on this wish',
 		claimFirst: 'Someone needs to claim this reservation first',
 		cannotChangeOwnAdmin: "You can't change your own admin rights",
+		deleteSelfInSettings: 'Delete your own account under Settings',
+		lastAdmin: "You're the site's only admin. Make someone else admin first (Site setup), then delete the account.",
 		anonymousJoin: 'This reservation is anonymous. Ask the person who reserved it to add you',
 		// owners
 		defaultNotShareable: "Your main list can't be shared. Make a separate list, e.g. “Wedding”.",
@@ -106,6 +108,8 @@ export default defineMessages({
 		claimOwnReserved: 'Du har allerede en reservasjon på dette ønsket',
 		claimFirst: 'Noen må ta over denne reservasjonen først',
 		cannotChangeOwnAdmin: 'Du kan ikke endre dine egne administratorrettigheter',
+		deleteSelfInSettings: 'Slett din egen konto under Innstillinger',
+		lastAdmin: 'Du er sidens eneste administrator. Gjør noen andre til administrator først (Oppsett av siden), og slett så kontoen.',
 		anonymousJoin: 'Denne reservasjonen er anonym. Be den som reserverte om å legge deg til',
 		defaultNotShareable: 'Hovedlisten din kan ikke deles. Lag en egen liste, f.eks. «Bryllup».',
 		notYourList: 'Dette er ikke din liste',

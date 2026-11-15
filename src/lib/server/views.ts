@@ -8,6 +8,7 @@ import { listOccasions } from './occasions';
 import { getPack, usablePacks } from './themepacks';
 import { coGiverCandidates, reservationsFor, type Viewer } from './reservations';
 import { listItems, listTiers, listWishlists } from './wishlists';
+import { localizeDefaultName } from './defaultNames';
 
 export function publicUser(u: User) {
 	return {
@@ -51,7 +52,7 @@ function wishlistView(w: Wishlist, ownerUsername: string) {
 		/** Lists live under their creator's address, also when shown on a co-owner's profile. */
 		href: userPath(ownerUsername, w.slug),
 		coOwned: false,
-		title: w.title,
+		title: localizeDefaultName(w.title),
 		slug: w.slug,
 		description: w.description,
 		isDefault: w.isDefault,
@@ -66,7 +67,7 @@ function wishlistView(w: Wishlist, ownerUsername: string) {
 export type WishlistView = ReturnType<typeof wishlistView>;
 
 function tierView(t: Tier) {
-	return { id: t.id, name: t.name, emoji: t.emoji };
+	return { id: t.id, name: localizeDefaultName(t.name), emoji: t.emoji };
 }
 export type TierView = ReturnType<typeof tierView>;
 
