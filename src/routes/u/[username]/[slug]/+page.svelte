@@ -21,7 +21,8 @@
 		Trash2,
 		Gift,
 		Users,
-		Download
+		Download,
+		ShieldCheck
 	} from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import ItemCard from '#lib/components/ItemCard.svelte';
@@ -231,6 +232,10 @@
 			</div>
 			{#if data.me?.id === data.owner.id}
 				<a href="/settings" class="btn-ghost mt-3 px-3 py-1.5 text-xs">{t('list.editProfile')}</a>
+			{/if}
+			{#if data.me?.isAdmin}
+				<!-- Site admins: password link, placeholder reservations etc. for this person. -->
+				<a href="/admin/people/{data.owner.id}" class="btn-quiet mt-3 px-3 py-1.5 text-xs"><ShieldCheck size={14} /> {t('admin.navLink')}</a>
 			{/if}
 		</div>
 		<dl class="hidden gap-6 text-right sm:flex">

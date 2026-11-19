@@ -9,6 +9,10 @@
  * A reservation belongs to one reserver and may have co-givers (`reservation_partner`).
  * Everyone in that group sees it as "mine"; others see "Reservert av X og Y".
  *
+ * People can be in several families, so a list owner's families may not all know each other.
+ * Names are only shown to people who share a family with everyone in the group; anyone else
+ * sees "Reserved by someone", like an anonymous reservation (see `knowsAll`).
+ *
  * Imported reservations (e.g. from Wishlistr) start without a reserver. They hold the item
  * like any other reservation, show the name and comment from the old site, and anyone in
  * the family can claim one as theirs or clear it.
@@ -19,7 +23,7 @@ import { oldReservationCutoff } from '#lib/retention.ts';
 import { db } from './db';
 import { deleteImage } from './images';
 import { localizeDefaultName } from './defaultNames';
-import { peerIds } from './families';
+import { peerIds, sharesFamily } from './families';
 import { isListOwner, ownerIdsOf, ownerUsers, ownersPeerIds, sharesFamilyWithOwners } from './owners';
 import {
 	item,
@@ -108,6 +112,11 @@ function participants(reservationIds: string[]): Map<string, Participant[]> {
 	return out;
 }
 
+/** Whether the viewer shares a family with every person in the group. */
+function knowsAll(peers: Set<string>, group: Participant[]) {
+	return group.every((p) => peers.has(p.id));
+}
+
 export function reservationsFor(
 	viewer: Viewer | null | undefined,
 	list: Pick<Wishlist, 'id' | 'ownerId'>
@@ -123,6 +132,7 @@ export function reservationsFor(
 		.all()
 		.map((x) => x.r);
 	const people = participants(rows.map((r) => r.id));
+	const peers = peerIds(viewer.id);
 
 	const oldBefore = oldReservationCutoff(new Date()).getTime();
 	const out: Record<string, ItemReservations> = {};
@@ -148,7 +158,7 @@ export function reservationsFor(
 			const unclaimed = !r.reserverId;
 			entry.others.push({
 				reservationId: r.id,
-				people: r.visibility === 'named' && !unclaimed ? group : null,
+				people: r.visibility === 'named' && !unclaimed && knowsAll(peers, group) ? group : null,
 				quantity: r.quantity,
 				seeking: r.seekingPartners,
 				note: r.seekingPartners ? r.note : null,
@@ -278,6 +288,9 @@ export function addPartner(viewer: Viewer, reservationId: string, partnerId: str
 	db.transaction(() => {
 		const r = ownReservation(viewer, reservationId);
 		reservableItem(viewer, r.itemId);
+		// Only people the viewer knows (as offered by coGiverCandidates), not strangers from
+		// another of the owner's families.
+		if (!sharesFamily(viewer.id, partnerId)) throw new ReservationError('errors.notFamily');
 		addToGroup(r, partnerId);
 	});
 }
@@ -287,8 +300,10 @@ export function joinReservation(viewer: Viewer, reservationId: string) {
 	db.transaction(() => {
 		const r = getReservation(reservationId);
 		if (!r.reserverId) throw new ReservationError('errors.claimFirst');
-		if (r.visibility !== 'named' && !r.seekingPartners)
-			throw new ReservationError('errors.anonymousJoin');
+		// Asking for co-givers invites the whole family in; otherwise the viewer must be able to
+		// see who they'd be joining (named, and nobody from a family they're not in).
+		const known = r.visibility === 'named' && knowsAll(peerIds(viewer.id), participants([r.id]).get(r.id) ?? []);
+		if (!known && !r.seekingPartners) throw new ReservationError('errors.anonymousJoin');
 		addToGroup(r, viewer.id);
 		// They found someone; whoever wants more help can switch it back on.
 		if (r.seekingPartners) db.update(reservation).set({ seekingPartners: false }).where(eq(reservation.id, r.id)).run();
@@ -495,18 +510,22 @@ export function listSeekingGifts(viewer: Viewer) {
 		.orderBy(asc(reservation.createdAt))
 		.all();
 	const people = participants(rows.map((r) => r.reservation.id));
+	const peers = peerIds(viewer.id);
 	return rows
 		.filter((r) => {
 			const group = people.get(r.reservation.id) ?? [];
 			// Never the owners' own wishes; must share a family with an owner; not already in the group.
 			return canSeeReservations(viewer, r.wishlist) && !group.some((p) => p.id === viewer.id);
 		})
-		.map((r) => ({
-			...r,
-			wishlist: { ...r.wishlist, title: localizeDefaultName(r.wishlist.title) },
-			ownerNames: ownerUsers(r.wishlist).map((u) => u.name),
-			people: r.reservation.visibility === 'named' ? (people.get(r.reservation.id) ?? []) : null
-		}));
+		.map((r) => {
+			const group = people.get(r.reservation.id) ?? [];
+			return {
+				...r,
+				wishlist: { ...r.wishlist, title: localizeDefaultName(r.wishlist.title) },
+				ownerNames: ownerUsers(r.wishlist).map((u) => u.name),
+				people: r.reservation.visibility === 'named' && knowsAll(peers, group) ? group : null
+			};
+		});
 }
 
 /**

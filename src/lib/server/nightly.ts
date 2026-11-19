@@ -1,11 +1,13 @@
 /**
  * Night-time housekeeping, run once a night between 03:00 and 06:00 local time (TZ):
- * refreshing tracked prices, clearing old names from unclaimed imported reservations, and
- * deleting accounts that have been inactive for longer than the retention period.
+ * refreshing tracked prices, clearing old names from unclaimed imported reservations,
+ * deleting accounts that have been inactive for longer than the retention period, and
+ * forgetting password links that have run out.
  */
 import { eq } from 'drizzle-orm';
 import { importedNamesCutoff } from '#lib/retention.ts';
 import { purgeInactiveAccounts } from './accounts';
+import { purgeExpiredResets } from './admin';
 import { db } from './db';
 import { siteSetting } from './db/schema';
 import { refreshPrices } from './prices';
@@ -33,7 +35,8 @@ export async function runNightly(now = new Date(), scrape: Parameters<typeof ref
 	return {
 		accountsDeleted: await safely('account clean-up', () => purgeInactiveAccounts(now)),
 		importedNamesCleared: await safely('imported names', () => scrubImportedNames(importedNamesCutoff(now))),
-		prices: await safely('prices', () => refreshPrices(scrape, now))
+		prices: await safely('prices', () => refreshPrices(scrape, now)),
+		resetLinksExpired: await safely('password links', () => purgeExpiredResets(now))
 	};
 }
 

@@ -194,3 +194,61 @@ test('language can be switched before signing in and follows the account', async
 	const other = await login(browser, 'olab', 'Logg inn');
 	await expect(other.locator('html')).toHaveAttribute('lang', 'en');
 });
+
+test('admins add placeholder reservations blind, and help people back in with a password link', async ({ browser }) => {
+	// Mor is the site admin (first account); Kari and Ola are in her family from the first test.
+	const kari = await login(browser, 'kari');
+	await kari.goto('/u/kari');
+	await kari.getByRole('button', { name: 'Nytt ønske' }).first().click();
+	await kari.getByLabel('Hva ønsker du deg?').fill('Hagesaks');
+	await kari.getByRole('button', { name: 'Legg til', exact: true }).click();
+	await expect(kari.getByRole('heading', { name: 'Hagesaks' })).toBeVisible();
+	const ownerBefore = await listText(kari);
+
+	const mor = await login(browser, 'mor');
+	await mor.goto('/admin/families');
+	await expect(mor.getByText('Familien Test')).toBeVisible();
+	await mor.screenshot({ path: 'test-results/admin-families.png', fullPage: true });
+	await mor.goto('/admin/people');
+	await mor.screenshot({ path: 'test-results/admin-people.png', fullPage: true });
+	await mor.getByRole('link', { name: /Kari/ }).first().click();
+	await mor.getByRole('button', { name: 'Legg til plassholder-reservasjon' }).click();
+	await mor.getByLabel('Reservert av (valgfritt)').fill('Tante Elise');
+	await mor.getByRole('button', { name: 'Legg til plassholder' }).click();
+	await expect(mor.getByText('Plassholder-reservasjon lagt til på «Hagesaks».')).toBeVisible();
+	await mor.screenshot({ path: 'test-results/admin-person.png', fullPage: true });
+	// The admin page never says whether a wish is reserved.
+	await expect(mor.locator('main')).not.toContainText('Strikkepinner');
+
+	const ola = await login(browser, 'ola');
+	await ola.goto('/u/kari/onskeliste');
+	await expect(ola.getByText('Reservert av Tante Elise på Wishlistr')).toBeVisible();
+	await expect(ola.getByRole('button', { name: 'Det var meg' })).toBeVisible();
+	await kari.reload();
+	expect(await listText(kari)).toBe(ownerBefore);
+
+	// Ola forgot his password: Mor makes a link, Ola chooses a new one and is signed in.
+	await mor.goto('/admin/people');
+	await mor.getByRole('link', { name: /Ola/ }).first().click();
+	await mor.getByRole('button', { name: 'Lag passordlenke' }).click();
+	const link = new URL(await mor.locator('input[readonly]').inputValue());
+	const fresh = await (await browser.newContext()).newPage();
+	await fresh.goto(link.pathname);
+	await fresh.screenshot({ path: 'test-results/reset.png' });
+	await fresh.getByLabel('Nytt passord').fill('nytt-passord-1');
+	await fresh.getByLabel('Gjenta det nye passordet').fill('nytt-passord-1');
+	await fresh.getByRole('button', { name: 'Lagre og logg inn' }).click();
+	await fresh.waitForURL((u) => !u.pathname.startsWith('/reset'));
+	await fresh.goto('/gifts');
+	await expect(fresh).toHaveURL(/\/gifts/);
+
+	// His old session is gone, and the link can't be used again.
+	await ola.goto('/gifts');
+	await expect(ola).toHaveURL(/\/login/);
+	await fresh.goto(link.pathname);
+	await expect(fresh.getByText('Denne lenken virker ikke lenger')).toBeVisible();
+
+	// Not for non-admins.
+	const res = await kari.goto('/admin/people');
+	expect(res?.status()).toBe(403);
+});

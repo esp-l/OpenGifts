@@ -34,7 +34,8 @@ language, and the site default is configurable.
   fonts, and user-made **theme packs** with colours, decoration and a background picture,
   shared within the family.
 - **Families and groups:** people can belong to several families. Each family only sees its
-  own members and their lists. Invite links either join someone to your family or let them
+  own members and their lists; on a list shared by two families, a reservation made by someone
+  from the other family shows as “Reserved by someone” unless they ask for co-givers. Invite links either join someone to your family or let them
   start their own, and work for people who already have an account too. You can also ask people
   from your other families to join a new one; they join once they accept.
 - **Shared lists:** a couple's wedding list can have two owners, visible to both families.
@@ -47,6 +48,13 @@ language, and the site default is configurable.
   anyone in the family can claim one as theirs (“This was me”) or clear it. An invite link can
   also carry someone's Wishlistr list, so it's already imported when they sign up and they're
   asked to review it.
+- **Placeholder reservations:** if someone typed in a wish by hand that was already reserved
+  elsewhere (say on Wishlistr), an admin can add the same kind of unclaimed reservation an
+  import brings along, with an optional name and comment. It's added blind: the admin never
+  sees whether the wish was already reserved, and the owner never sees the placeholder.
+- **Admin dashboard:** every person and family on the site, one-time password links for people
+  who are locked out, signing someone out everywhere, managing admins and deleting accounts.
+  Admins never see reservations through it.
 - **Light, dark and OLED** colour modes, remembered per device.
 - **Your data stays yours:** a privacy page explains what is stored. Everyone can download
   their data or delete their account under Settings, and admins can delete an account on
@@ -68,8 +76,9 @@ docker compose up -d --build
 Then open the site and create the first account. The first account becomes the **admin** and
 starts the first family. You're taken to **Site setup**, where you enter who runs the site
 and an optional welcome message for new members (you can change it later under Settings).
-Invite everyone else from **Settings → Invite someone**. Admins can make other people admins
-on the **Site setup** page.
+Invite everyone else from **Settings → Invite someone**. Admins find the **Admin** dashboard in
+the menu under their name: site setup, everyone on the site, and all families. Admins can make
+other people admins there.
 
 Night-time housekeeping (price updates and the clean-up above) runs once a night between 03:00
 and 06:00 in the configured `TZ`.
@@ -105,7 +114,11 @@ Alternatively, a Cloudflare Tunnel or Tailscale works well for a server at home.
 
 ### Forgotten passwords
 
-There is no email, so the admin resets passwords on the server:
+There is no email, so the admin makes a password link instead: **Admin → People**, pick the
+person, **Make a password link**, and send them the link however you usually talk. It works
+once, for 7 days, and signs them out everywhere when used.
+
+Without the dashboard (e.g. if you're the one locked out), reset a password on the server:
 
 ```sh
 docker compose exec opengifts node scripts/reset-password.mjs kari             # random password

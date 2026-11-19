@@ -20,7 +20,7 @@ export default defineMessages({
 		whoSeesTitle: 'Who sees what',
 		whoSees1: 'People in your families see your wishlists. A list set to “anyone with the link” can also be seen by people you give the link to, without reservations.',
 		whoSees2: 'Reservations are seen by your family, but never by the person whose list it is, and never by visitors outside the family.',
-		whoSees3: 'The person running the site has technical access to the database, like any host. Passwords can’t be read from it.',
+		whoSees3: 'The person running the site has technical access to the database, like any host. Passwords can’t be read from it. Site admins see everyone’s name, username, email address, families, lists and wishes in the admin pages, but never reservations.',
 		outsideTitle: 'Other websites',
 		outside1:
 			'When you paste a shop link, this server fetches that page to fill in the name, picture and price, and checks the price again at night. The shop sees this server, not you.',
@@ -31,7 +31,7 @@ export default defineMessages({
 		keepInactive: ({ years }: { years: number }) =>
 			`An account nobody has signed in to for ${years} years is deleted automatically, with everything in it.`,
 		keepImported: ({ days }: { days: number }) =>
-			`Names and comments that came with reservations imported from Wishlistr are cleared after ${days} days if nobody here has claimed the reservation. The reservation itself stays.`,
+			`Names and comments that came with reservations imported from Wishlistr (or added as placeholders by an admin) are cleared after ${days} days if nobody here has claimed the reservation. The reservation itself stays.`,
 		keepDeleted: 'Deleted data is gone from the site straight away. It can stay in the host’s backups for a while until they are replaced.',
 		rightsTitle: 'Your rights',
 		rightsSee: 'See and correct your data: your profile and lists can be edited at any time.',
@@ -59,7 +59,7 @@ export default defineMessages({
 		whoSeesTitle: 'Hvem ser hva',
 		whoSees1: 'De i familiene dine ser ønskelistene dine. En liste som er åpen for «alle med lenken» kan også ses av dem du gir lenken til, uten reservasjoner.',
 		whoSees2: 'Reservasjoner ses av familien, men aldri av den som eier listen, og aldri av besøkende utenfor familien.',
-		whoSees3: 'Den som drifter siden har teknisk tilgang til databasen, slik alle som drifter en nettside har. Passord kan ikke leses derfra.',
+		whoSees3: 'Den som drifter siden har teknisk tilgang til databasen, slik alle som drifter en nettside har. Passord kan ikke leses derfra. Administratorer ser alles navn, brukernavn, e-postadresse, familier, lister og ønsker på administrasjonssidene, men aldri reservasjoner.',
 		outsideTitle: 'Andre nettsider',
 		outside1:
 			'Når du limer inn en lenke til en butikk, henter denne serveren siden for å fylle inn navn, bilde og pris, og sjekker prisen igjen om natten. Butikken ser serveren, ikke deg.',
@@ -69,7 +69,7 @@ export default defineMessages({
 		keepAccount: 'Kontoen din beholdes til du sletter den.',
 		keepInactive: ({ years }) => `En konto ingen har logget inn på på ${years} år slettes automatisk, med alt i den.`,
 		keepImported: ({ days }) =>
-			`Navn og kommentarer som fulgte med reservasjoner importert fra Wishlistr fjernes etter ${days} dager hvis ingen her har tatt over reservasjonen. Selve reservasjonen blir.`,
+			`Navn og kommentarer som fulgte med reservasjoner importert fra Wishlistr (eller lagt inn som plassholdere av en administrator) fjernes etter ${days} dager hvis ingen her har tatt over reservasjonen. Selve reservasjonen blir.`,
 		keepDeleted: 'Slettede data forsvinner fra siden med en gang. De kan ligge en stund i sikkerhetskopiene til den som drifter siden, til de blir erstattet.',
 		rightsTitle: 'Dine rettigheter',
 		rightsSee: 'Se og rette dataene dine: profilen og listene dine kan endres når som helst.',

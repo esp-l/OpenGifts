@@ -277,6 +277,21 @@ export const reservationPartner = sqliteTable(
 	(t) => [primaryKey({ columns: [t.reservationId, t.userId] }), index('reservation_partner_user_idx').on(t.userId)]
 );
 
+/**
+ * One-time links an admin makes so someone can choose a new password. Only a SHA-256 of the
+ * token is stored, so the database alone can't be used to sign in. One link per person.
+ */
+export const passwordReset = sqliteTable('password_reset', {
+	tokenHash: text('token_hash').primaryKey(),
+	userId: text('user_id')
+		.notNull()
+		.unique()
+		.references(() => user.id, { onDelete: 'cascade' }),
+	createdById: text('created_by_id').references(() => user.id, { onDelete: 'set null' }),
+	expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+	createdAt: createdAt()
+});
+
 export type User = typeof user.$inferSelect;
 export type Wishlist = typeof wishlist.$inferSelect;
 export type Tier = typeof tier.$inferSelect;

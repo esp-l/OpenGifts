@@ -5,7 +5,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
-	import { Gift, Users, Settings, LogOut, Sun, Moon, MoonStar, Plus, ChevronDown, ListChecks, PackageCheck } from '@lucide/svelte';
+	import { Gift, Users, Settings, LogOut, Sun, Moon, MoonStar, Plus, ChevronDown, ListChecks, PackageCheck, ShieldCheck } from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import UpdatesBell from '#lib/components/UpdatesBell.svelte';
 	import OccasionBanner from '#lib/components/OccasionBanner.svelte';
@@ -137,6 +137,11 @@
 							<a href="/settings" class="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm hover:bg-surface-2" role="menuitem" onclick={() => (menuOpen = false)}>
 								<Settings size={16} /> {t('nav.settings')}
 							</a>
+							{#if data.me.isAdmin}
+								<a href="/admin/people" class="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm hover:bg-surface-2" role="menuitem" onclick={() => (menuOpen = false)}>
+									<ShieldCheck size={16} /> {t('admin.navLink')}
+								</a>
+							{/if}
 							<div class="px-2 py-1.5 lg:hidden"><LanguagePicker /></div>
 							<div class="flex gap-1 px-2 py-1.5 sm:hidden" role="group" aria-label={t('nav.theme')}>
 								{#each THEMES as th (th.value)}
