@@ -115,30 +115,35 @@ export const actions: Actions = {
 		const kind = form.get('kind') === 'new_family' ? 'new_family' : 'join';
 		const familyId = String(form.get('familyId') ?? '');
 		if (kind === 'join' && !membership(familyId, locals.user.id))
-			return fail(400, { section: 'invites', message: msg('errors.chooseFamily') });
+			return fail(400, { section: 'invites', personal: form.get('mode') === 'personal', message: msg('errors.chooseFamily') });
 		const days = Number(form.get('expires'));
-		// Optionally their Wishlistr list, imported for them when they sign up. Checked now,
-		// so a typo shows up here rather than as an empty list for the person invited.
-		const wishlistrRaw = str(form, 'wishlistr', 300);
+		// A personal invite is for one named person and carries their Wishlistr list, imported
+		// for them when they sign up; it works once. A plain invite link can be shared.
+		const personal = form.get('mode') === 'personal';
+		const forName = personal ? str(form, 'forName', 60) : '';
+		const wishlistrRaw = personal ? str(form, 'wishlistr', 300) : '';
+		if (personal && !forName) return fail(400, { section: 'invites', personal, message: msg('errors.inviteNeedsName') });
+		if (personal && !wishlistrRaw) return fail(400, { section: 'invites', personal, message: msg('errors.inviteNeedsWishlistr') });
+		// Checked now, so a typo shows up here rather than as an empty list for the person invited.
 		let wishlistrUser: string | null = null;
 		if (wishlistrRaw) {
 			try {
 				wishlistrUser = parseWishlistrInput(wishlistrRaw);
 				await fetchWishlistr(wishlistrUser);
 			} catch (e) {
-				if (e instanceof WishlistrError) return fail(400, { section: 'invites', message: errMsg(e) });
+				if (e instanceof WishlistrError) return fail(400, { section: 'invites', personal, message: errMsg(e) });
 				throw e;
 			}
 		}
 		const invite = createInvite(locals.user.id, {
 			kind,
 			familyId: kind === 'join' ? familyId : null,
-			maxUses: Math.min(50, Math.max(1, Math.floor(Number(form.get('maxUses')) || 1))),
+			maxUses: personal ? 1 : Math.min(50, Math.max(1, Math.floor(Number(form.get('maxUses')) || 1))),
 			expiresInDays: days > 0 ? days : null,
-			forName: str(form, 'forName', 60) || null,
+			forName: forName || null,
 			wishlistrUser
 		});
-		return { section: 'invites', ok: true, created: invite.code };
+		return { section: 'invites', personal, ok: true, created: invite.code };
 	},
 
 	/** Deletes the account for good, after checking the password once more. */

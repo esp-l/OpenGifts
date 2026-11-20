@@ -22,7 +22,7 @@
 		{#if !setup}
 			<h1 class="flex items-center gap-2 text-2xl font-black"><ShieldCheck class="text-accent" /> {t('admin.dashboard')}</h1>
 		{/if}
-		<div class="ml-auto"><LanguagePicker /></div>
+		<div class="ml-auto {setup ? '' : 'hidden sm:block'}"><LanguagePicker /></div>
 	</div>
 	{#if !setup}
 		<nav class="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface/60 p-1" aria-label={t('admin.dashboard')}>

@@ -55,7 +55,7 @@
 		<ul class="grid gap-3 md:grid-cols-2">
 			{#each data.seeking as s (s.reservationId)}
 				{@const sPrice = price(s.item)}
-				<li class="card flex items-center gap-3 border-accent/30 p-3">
+				<li class="card flex flex-wrap items-center gap-3 border-accent/30 p-3 sm:flex-nowrap">
 					<ItemImage src={s.item.imagePath} title={s.item.title} kind={s.item.kind} class="size-14 shrink-0 rounded-xl" />
 					<div class="min-w-0 flex-1">
 						<a href="/u/{s.owner.username}/{s.wishlist.slug}" class="font-extrabold hover:underline">{s.item.title}</a>
@@ -66,6 +66,7 @@
 						</div>
 					</div>
 					<form
+						class="flex basis-full justify-end sm:basis-auto"
 						method="post"
 						action="?/join"
 						use:enhance={({ cancel }) => {
@@ -94,7 +95,7 @@
 		</a>
 		<ul class="grid gap-3">
 			{#each gifts as g (g.reservationId)}
-				<li class="card flex items-center gap-4 p-3 {g.purchased && !g.removed ? 'opacity-70' : ''}">
+				<li class="card flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap sm:gap-4 {g.purchased && !g.removed ? 'opacity-70' : ''}">
 					<ItemImage src={g.item.imagePath} title={g.item.title} kind={g.item.kind} class="size-16 shrink-0 rounded-xl" />
 					<div class="min-w-0 flex-1">
 						<a href="/u/{owner.username}/{g.wishlist.slug}" class="font-extrabold hover:underline" class:line-through={g.purchased}>{g.item.title}</a>
@@ -116,6 +117,8 @@
 							</p>
 						{/if}
 					</div>
+					<!-- On phones the buttons get a row of their own, so the title keeps the width. -->
+					<div class="flex basis-full items-center justify-end gap-1 border-t border-line/60 pt-2 sm:basis-auto sm:gap-2 sm:border-0 sm:pt-0">
 					{#if g.item.url}
 						<a href={g.item.url} target="_blank" rel="noopener noreferrer nofollow" class="icon-btn" title={t('pages.openShop')}><ExternalLink size={16} /></a>
 					{/if}
@@ -137,6 +140,7 @@
 						<input type="hidden" name="cancel" value="1" />
 						<button class="icon-btn hover:text-danger" title={g.removed ? t('pages.removeMine') : t('pages.undo')}><X size={16} /></button>
 					</form>
+					</div>
 				</li>
 			{/each}
 		</ul>

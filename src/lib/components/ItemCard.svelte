@@ -127,11 +127,13 @@
 		<div class="flex min-w-0 flex-1 flex-col">
 			<div class="flex items-start gap-2">
 				<h3 class="min-w-0 flex-1 leading-snug font-extrabold sm:text-lg">{item.title}</h3>
-				{@render ownerTools('opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-within:opacity-100')}
+				<!-- Beside the title on wider screens; on phones they get their own row below. -->
+				<div class="hidden sm:block">{@render ownerTools('opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-within:opacity-100')}</div>
 			</div>
 			{@render meta()}
 			{#if item.description}<p class="mt-1 line-clamp-2 text-sm text-muted">{item.description}</p>{/if}
 			<div class="sm:max-w-sm">{@render actions()}</div>
+			{#if isOwner}<div class="mt-2 flex justify-end border-t border-line/60 pt-2 sm:hidden">{@render ownerTools()}</div>{/if}
 		</div>
 	</article>
 {:else if variant === 'tile'}

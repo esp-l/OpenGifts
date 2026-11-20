@@ -48,8 +48,12 @@ export default defineMessages({
 		firstRunText: "You're the first one here, so you'll be the admin. Invite the others from Settings afterwards.",
 		startFamilyText: ({ who }: { who: string }) => `${who} has invited you to start your own family here. Your family can see each other's wishlists.`,
 		joinFamilyText: ({ who }: { who: string }) => `${who} has invited you to`,
-		wishlistrReady: ({ who, username }: { who: string; username: string }) =>
-			`${who} has brought your wishlist over from Wishlistr (${username}). It's added to your list when you create your account, and you'll get to look it over.`,
+		personalHello: ({ name }: { name: string }) => `Welcome, ${name}!`,
+		personalIntro: ({ who }: { who: string }) => `${who} made this invitation just for you.`,
+		wishlistrReadyTitle: ({ who }: { who: string }) => `${who} has filled in your Wishlistr account for you`,
+		wishlistrReady: ({ username }: { username: string }) =>
+			`Your Wishlistr account (${username}) is already filled in. When you create your account, the wishes from it are added to your wishlist here, with pictures and links, and you get to look them over. You don't need to do anything on Wishlistr.`,
+		notYou: ({ name, who }: { name: string; who: string }) => `Not ${name}? This link was made for ${name} and works only once. Ask ${who} for a link of your own.`,
 		importingList: 'Creating your account and bringing over your wishlist…',
 		someone: 'Someone',
 		yourName: 'Your name',
@@ -112,8 +116,12 @@ export default defineMessages({
 		firstRunText: 'Du er den første her, så du blir administrator. Inviter resten av familien fra innstillingene etterpå.',
 		startFamilyText: ({ who }) => `${who} har invitert deg til å starte din egen familie her. Familien din ser hverandres ønskelister.`,
 		joinFamilyText: ({ who }) => `${who} har invitert deg til`,
-		wishlistrReady: ({ who, username }) =>
-			`${who} har hentet ønskelisten din fra Wishlistr (${username}). Den legges inn i listen din når du oppretter kontoen, og du får se over den.`,
+		personalHello: ({ name }) => `Velkommen, ${name}!`,
+		personalIntro: ({ who }) => `${who} har laget denne invitasjonen bare til deg.`,
+		wishlistrReadyTitle: ({ who }) => `${who} har fylt inn Wishlistr-kontoen din for deg`,
+		wishlistrReady: ({ username }) =>
+			`Wishlistr-kontoen din (${username}) er allerede fylt inn. Når du oppretter kontoen, legges ønskene derfra inn i ønskelisten din her, med bilder og lenker, og du får se over dem. Du trenger ikke gjøre noe på Wishlistr.`,
+		notYou: ({ name, who }) => `Er du ikke ${name}? Denne lenken ble laget til ${name} og virker bare én gang. Be ${who} om en egen lenke.`,
 		importingList: 'Oppretter kontoen og henter ønskelisten din…',
 		someone: 'Noen',
 		yourName: 'Navnet ditt',

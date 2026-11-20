@@ -10,6 +10,9 @@
 	const { t } = useI18n();
 	let busy = $state(false);
 	const allowed = $derived(data.firstRun || data.inviteValid);
+	const inviter = $derived(data.invitedBy ?? t('auth.someone'));
+	/** First name of the person a personal invite was made for. */
+	const personalName = $derived(data.forName ? data.forName.trim().split(/\s+/)[0] : null);
 </script>
 
 <svelte:head><title>{t('auth.joinTitle')} · OpenGifts</title></svelte:head>
@@ -49,7 +52,11 @@
 			<a href="/login" class="btn-ghost mt-6">{t('auth.haveAccount')}</a>
 		</div>
 	{:else}
-		<h1 class="mb-1 flex items-center gap-2 text-3xl font-black"><PartyPopper class="text-accent" /> {t('auth.joinTitle')}</h1>
+		<h1 class="mb-1 flex items-center gap-2 text-3xl font-black">
+			<PartyPopper class="shrink-0 text-accent" />
+			{personalName ? t('auth.personalHello', { name: personalName }) : t('auth.joinTitle')}
+		</h1>
+		{#if personalName}<p class="mb-1 font-semibold">{t('auth.personalIntro', { who: inviter })}</p>{/if}
 		<p class="mb-6 text-muted">
 			{#if data.firstRun}
 				{t('auth.firstRunText')}
@@ -59,16 +66,21 @@
 				{t('auth.joinFamilyText', { who: data.invitedBy ?? t('auth.someone') })} <strong class="text-ink">{data.familyName}</strong>.
 			{/if}
 		</p>
+		{#if data.wishlistrUser}
+			<!-- A personal invite: the inviter already filled in this person's Wishlistr account. -->
+			<section class="mb-6 rounded-2xl border-2 border-accent/50 bg-accent/5 p-4">
+				<h2 class="flex items-start gap-2 font-extrabold">
+					<Download size={18} class="mt-0.5 shrink-0 text-accent" />
+					{t('auth.wishlistrReadyTitle', { who: inviter })}
+				</h2>
+				<p class="mt-2 text-sm">{t('auth.wishlistrReady', { username: data.wishlistrUser })}</p>
+				{#if data.forName}<p class="mt-2 text-xs text-muted">{t('auth.notYou', { name: data.forName, who: inviter })}</p>{/if}
+			</section>
+		{/if}
 		{#if !data.firstRun && !data.startsFamily}
 			<p class="mb-6 rounded-xl border border-line p-3 text-sm">
 				{t('auth.haveAccountJoin')}
 				<a href="/login?next={encodeURIComponent(`/register?invite=${data.code}`)}" class="font-semibold text-accent hover:underline">{t('auth.signInToJoin')}</a>
-			</p>
-		{/if}
-		{#if data.wishlistrUser}
-			<p class="mb-6 flex gap-2 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm">
-				<Download size={16} class="mt-0.5 shrink-0 text-accent" />
-				<span>{t('auth.wishlistrReady', { who: data.invitedBy ?? t('auth.someone'), username: data.wishlistrUser })}</span>
 			</p>
 		{/if}
 		<form

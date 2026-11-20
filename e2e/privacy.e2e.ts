@@ -252,3 +252,38 @@ test('admins add placeholder reservations blind, and help people back in with a 
 	const res = await kari.goto('/admin/people');
 	expect(res?.status()).toBe(403);
 });
+
+test('a personal invite is clearly for one person, who is told their Wishlistr was filled in', async ({ browser }) => {
+	const mor = await login(browser, 'mor');
+	await mor.goto('/settings');
+	await mor.getByRole('tab', { name: 'Personlig, med Wishlistr' }).click();
+	await mor.getByLabel('Navnet deres', { exact: true }).fill('Bestefar Per');
+	await expect(mor.getByText('Denne lenken er bare til Bestefar Per. Den virker én gang')).toBeVisible();
+	await expect(mor.getByRole('button', { name: 'Lag personlig invitasjon' })).toBeVisible();
+	await expect(mor.getByLabel('Kan brukes')).toHaveCount(0); // always once
+
+	// The form checks the Wishlistr account online; the test server can't, so the invite is
+	// put straight into the database as the form would have made it.
+	const Database = (await import('better-sqlite3')).default;
+	const sqlite = new Database('.e2e-data/wishlist.db');
+	const by = sqlite.prepare(`select id from user where username = 'mor'`).get() as { id: string };
+	const fam = sqlite.prepare(`select family_id as id from family_member where user_id = ?`).get(by.id) as { id: string };
+	sqlite
+		.prepare(`insert into invite (code, kind, family_id, created_by_id, max_uses, for_name, wishlistr_user) values ('personal-e2e', 'join', ?, ?, 1, 'Bestefar Per', 'bestefarper')`)
+		.run(fam.id, by.id);
+	sqlite.close();
+
+	await mor.goto('/settings');
+	await expect(mor.getByText('Personlig · virker én gang')).toBeVisible();
+	await expect(mor.getByText('Send denne bare til Bestefar Per.')).toBeVisible();
+
+	const per = await (await browser.newContext()).newPage();
+	await per.goto('/register?invite=personal-e2e');
+	await expect(per.getByRole('heading', { name: 'Velkommen, Bestefar!' })).toBeVisible();
+	await expect(per.getByText('Mor har laget denne invitasjonen bare til deg.')).toBeVisible();
+	await expect(per.getByText('Mor har fylt inn Wishlistr-kontoen din for deg')).toBeVisible();
+	await expect(per.getByText('Wishlistr-kontoen din (bestefarper) er allerede fylt inn.')).toBeVisible();
+	await expect(per.getByText('Er du ikke Bestefar Per?')).toBeVisible();
+	await expect(per.getByLabel('Navnet ditt')).toHaveValue('Bestefar Per');
+	await per.screenshot({ path: 'test-results/personal-invite.png', fullPage: true });
+});

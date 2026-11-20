@@ -20,9 +20,9 @@ export default defineMessages({
 		heading: 'How would you like to arrange your wishlist?',
 		intro: 'Pick what suits you. You move wishes around by dragging them, and you can switch layouts at any time.',
 		importSummary: 'Already have a wishlist on Wishlistr? Bring it here',
-		importedTitle: ({ who }: { who: string }) => `${who} brought your wishlist over for you`,
+		importedTitle: ({ who }: { who: string }) => `${who} filled in your Wishlistr account for you`,
 		importedText: ({ who, n, username }: { who: string; n: number; username: string }) =>
-			`${who} gave us your Wishlistr list (${username}), and ${n === 1 ? '1 wish has' : `${n} wishes have`} been added to your wishlist here, with pictures and links.`,
+			`When ${who} invited you, they filled in your Wishlistr account (${username}), so ${n === 1 ? '1 wish has' : `${n} wishes have`} already been added to your wishlist here, with pictures and links.`,
 		importedMissing: ({ expected, n }: { expected: number; n: number }) => `Wishlistr listed ${expected} wishes, but only ${n} came over. Check whether something is missing.`,
 		importedReview: 'Have a look and check that everything came over correctly. You can change, reorder or remove anything. Prices are being filled in from the shops over the next few minutes.',
 		importedOpen: 'Review my wishlist',
@@ -59,9 +59,9 @@ export default defineMessages({
 		heading: 'Hvordan vil du ordne ønskelisten din?',
 		intro: 'Velg det som passer deg. Du flytter ønskene rundt ved å dra dem, og du kan bytte visning når som helst.',
 		importSummary: 'Har du allerede en ønskeliste på Wishlistr? Ta den med hit',
-		importedTitle: ({ who }) => `${who} har hentet ønskelisten din for deg`,
+		importedTitle: ({ who }) => `${who} har fylt inn Wishlistr-kontoen din for deg`,
 		importedText: ({ who, n, username }) =>
-			`${who} ga oss Wishlistr-listen din (${username}), og ${n === 1 ? '1 ønske er' : `${n} ønsker er`} lagt inn i ønskelisten din her, med bilder og lenker.`,
+			`Da ${who} inviterte deg, fylte de inn Wishlistr-kontoen din (${username}), så ${n === 1 ? '1 ønske er' : `${n} ønsker er`} allerede lagt inn i ønskelisten din her, med bilder og lenker.`,
 		importedMissing: ({ expected, n }) => `Wishlistr viste ${expected} ønsker, men bare ${n} kom med. Sjekk om noe mangler.`,
 		importedReview: 'Ta en titt og sjekk at alt kom riktig med. Du kan endre, flytte eller fjerne hva som helst. Prisene fylles inn fra butikkene i løpet av noen minutter.',
 		importedOpen: 'Se over ønskelisten min',

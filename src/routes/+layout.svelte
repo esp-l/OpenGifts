@@ -167,8 +167,9 @@
 			{/if}
 		</div>
 	</nav>
-	{#if data.nextOccasion}<OccasionBanner group={data.nextOccasion} />{/if}
 </header>
+<!-- Outside the sticky header, so it scrolls away and leaves the screen to the page. -->
+{#if data.nextOccasion}<OccasionBanner group={data.nextOccasion} />{/if}
 
 <main class="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:pt-8 sm:pb-24">
 	{@render children()}
