@@ -88,7 +88,8 @@ export default defineMessages({
 		placeholderAdded: ({ title }: { title: string }) => `Placeholder reservation added to “${title}”.`,
 		notReservable: "Can't be reserved",
 		sharedListBy: ({ name }: { name: string }) => `shared list, made by ${name}`,
-		familyOnly: 'family only',
+		someFamilies: 'only some families',
+		shareLinkOn: 'share link on',
 		noWishes: 'No wishes on this list.',
 		noLists: 'No lists.',
 		openList: 'Open the list'
@@ -173,7 +174,8 @@ export default defineMessages({
 		placeholderAdded: ({ title }) => `Plassholder-reservasjon lagt til på «${title}».`,
 		notReservable: 'Kan ikke reserveres',
 		sharedListBy: ({ name }) => `delt liste, laget av ${name}`,
-		familyOnly: 'bare familien',
+		someFamilies: 'bare noen familier',
+		shareLinkOn: 'delingslenke på',
 		noWishes: 'Ingen ønsker på denne listen.',
 		noLists: 'Ingen lister.',
 		openList: 'Åpne listen'

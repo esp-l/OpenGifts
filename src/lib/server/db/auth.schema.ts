@@ -33,7 +33,9 @@ export const user = sqliteTable('user', {
 	 */
 	importNotice: text('import_notice'),
 	/** Last time they used the site (updated at most twice a day); inactive accounts are deleted. */
-	lastActiveAt: integer('last_active_at', { mode: 'timestamp_ms' })
+	lastActiveAt: integer('last_active_at', { mode: 'timestamp_ms' }),
+	/** When they chose who can see their lists (welcome step or the one-time question); null = ask. */
+	sharingChosenAt: integer('sharing_chosen_at', { mode: 'timestamp_ms' })
 });
 
 export const session = sqliteTable(

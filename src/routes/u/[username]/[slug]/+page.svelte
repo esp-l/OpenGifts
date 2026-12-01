@@ -14,7 +14,7 @@
 		StickyNote,
 		Cake,
 		MapPin,
-		Lock,
+		Link2,
 		ChevronUp,
 		ChevronDown,
 		Pencil,
@@ -40,6 +40,15 @@
 	import { formatPrice } from '#lib/price.ts';
 	const i18n = useI18n();
 	const t = i18n.t;
+	// "Visible to all your families", "Visible to Venner + share link"…
+	const visibleTo = $derived.by(() => {
+		const s = data.sharing;
+		if (!s) return '';
+		const chosen = s.families.filter((f) => s.chosen.includes(f.id)).map((f) => f.name);
+		const base =
+			s.audience === 'all' ? t('share.visibleAll') : chosen.length ? t('share.visibleSome', { names: joinNames(chosen, i18n.lang) }) : t('share.visibleOwners');
+		return base + (s.shareCode ? t('share.plusLink') : '');
+	});
 	import { FONT_INFO, fontOptions, resolveFont } from '#lib/fonts.ts';
 	import { priceSortKey } from '#lib/price.ts';
 	import type { GiftAction, ItemView, Layout, TierView } from '#lib/types.ts';
@@ -263,7 +272,7 @@
 				>
 					{w.title}
 					{#if w.coOwned}<Users size={11} class="ml-1 inline" />{/if}
-					{#if w.visibility === 'family' && data.isOwner}<Lock size={11} class="ml-1 inline" />{/if}
+					{#if w.shared && data.isOwner}<Link2 size={11} class="ml-1 inline" />{/if}
 				</a>
 			{/each}
 			{#if data.isOwner}
@@ -296,6 +305,13 @@
 				</p>
 			{/if}
 			{#if data.wishlist.description}<p class="mt-1 max-w-2xl whitespace-pre-line text-muted">{data.wishlist.description}</p>{/if}
+			{#if data.sharing}
+				<!-- Only the owners see who the list is shown to. -->
+				<button class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/60 px-2.5 py-1 text-xs font-semibold text-muted hover:text-ink" onclick={() => (settingsOpen = true)}>
+					{#if data.sharing.shareCode}<Link2 size={12} />{:else}<Users size={12} />{/if}
+					{visibleTo}
+				</button>
+			{/if}
 		</div>
 
 		{#if data.isOwner}
@@ -485,8 +501,9 @@
 		meId={data.me?.id ?? null}
 		isCreator={data.isCreator}
 		packs={data.packs ?? []}
+		sharing={data.sharing}
 	/>
-	<ListSettingsModal bind:open={newListOpen} packs={data.packs ?? []} />
+	<ListSettingsModal bind:open={newListOpen} packs={data.packs ?? []} sharing={data.sharing} />
 {/if}
 {#if data.isOwner && data.giverCandidates}
 	<ReceivedModal bind:item={receiving} candidates={data.giverCandidates} />

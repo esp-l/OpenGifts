@@ -59,3 +59,21 @@
 {:else}
 	<p class="text-muted">{t('pages.noFamily')}</p>
 {/each}
+
+{#if data.shared.length}
+	<section class="mb-10">
+		<h2 class="text-xl font-extrabold">{t('share.sharedWithYou')}</h2>
+		<p class="mb-4 text-sm text-muted">{t('share.sharedWithYouText')}</p>
+		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+			{#each data.shared as l (l.id)}
+				<a href={l.href} class="card flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:bg-surface-2">
+					<Avatar name={l.ownerName} image={l.ownerImage} size={48} />
+					<span class="min-w-0">
+						<strong class="block truncate font-extrabold">{l.title}</strong>
+						<span class="text-sm text-muted">{l.ownerName}</span>
+					</span>
+				</a>
+			{/each}
+		</div>
+	</section>
+{/if}

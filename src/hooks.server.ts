@@ -1,4 +1,5 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { redirect } from '@sveltejs/kit';
 
 type Resolve = Parameters<Handle>[0]['resolve'];
 type RequestEvent = Parameters<Handle>[0]['event'];
@@ -54,6 +55,14 @@ function pickLanguage(userId: string | undefined, event: RequestEvent): Lang {
 	});
 }
 
+const PUBLIC_PATHS = new Set(['/', '/login', '/logout', '/register', '/join', '/privacy', '/healthz', '/api/language']);
+const PUBLIC_PREFIXES = ['/reset/', '/api/auth/', '/_app/'];
+
+/** Pages people need before they have signed in. Everything else (lists, pictures, APIs) needs a login. */
+function isPublic(path: string): boolean {
+	return PUBLIC_PATHS.has(path) || PUBLIC_PREFIXES.some((p) => path.startsWith(p));
+}
+
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	// Sign-up only happens through /register, which enforces invite codes. Block the
 	// raw better-auth endpoint so nobody can bypass that.
@@ -70,6 +79,14 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	}
 
 	event.locals.lang = pickLanguage(event.locals.user?.id, event);
+
+	// Everything needs a login except the pages for getting in (and the landing page).
+	if (!event.locals.user && !isPublic(event.url.pathname)) {
+		if (event.request.method === 'GET' && !event.url.pathname.startsWith('/api/')) {
+			redirect(303, `/login?next=${encodeURIComponent(event.url.pathname + event.url.search)}`);
+		}
+		return new Response('Sign in first', { status: 401 });
+	}
 
 	const response = await svelteKitHandler({
 		event,

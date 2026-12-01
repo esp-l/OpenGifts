@@ -5,10 +5,18 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { user } from '#lib/server/db/schema.ts';
 import { isLang, translator } from '#lib/i18n/index.ts';
+import { listForCode } from '#lib/server/share.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	if (locals.user) redirect(303, '/');
+	// Arriving from a share link or a list link: say whose list it is and what to do without an account.
+	const next = url.searchParams.get('next') ?? '';
+	const share = next.startsWith('/s/') ? listForCode(decodeURIComponent(next.slice(3).split(/[?#]/)[0])) : null;
+	return {
+		sharedBy: share ? share.owner.name : null,
+		toList: next.startsWith('/u/')
+	};
 };
 
 export const actions: Actions = {

@@ -24,7 +24,7 @@ export default defineMessages({
 		order: ({ who }: { who: string }) => `${who} order`,
 		byPrice: 'By price',
 		availableFirst: 'Available first',
-		copyLink: 'Copy the link',
+		copyLink: 'Copy the link (works for people in the families that see this list)',
 		dragHint: "Drag wishes to reorder them. You never see what others have reserved, so the surprise is safe.",
 		importedBanner: ({ who, n }: { who: string; n: number }) =>
 			`${who} brought ${n === 1 ? 'this wish' : `these ${n} wishes`} over from Wishlistr for you. Check that everything looks right: edit, reorder or remove anything you like.`,
@@ -66,7 +66,7 @@ export default defineMessages({
 		order: ({ who }) => `${who} rekkefølge`,
 		byPrice: 'Etter pris',
 		availableFirst: 'Ledige først',
-		copyLink: 'Kopier lenken',
+		copyLink: 'Kopier lenken (virker for de i familiene som ser denne listen)',
 		dragHint: 'Dra ønskene for å endre rekkefølgen. Du ser aldri hva andre har reservert, så overraskelsen er trygg.',
 		importedBanner: ({ who, n }) =>
 			`${who} hentet ${n === 1 ? 'dette ønsket' : `disse ${n} ønskene`} fra Wishlistr for deg. Sjekk at alt ser riktig ut: endre, flytt eller fjern det du vil.`,

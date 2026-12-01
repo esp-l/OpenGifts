@@ -4,8 +4,8 @@ Self-hosted wishlists for families and friends, where gift reservations stay a s
 
 Everyone keeps their own wishlists, browses the lists of the people in their families and
 quietly reserves gifts. **Whoever owns a list never sees what has been reserved**, and
-neither do signed-out visitors or people outside the family. OpenGifts collects no data
-beyond what people enter, has no tracking or ads, and runs on a single small server (a
+nothing at all is shown to anyone who isn't logged in. OpenGifts collects no data
+beyond what people enter and the language they use (see Languages), has no tracking or ads, and runs on a single small server (a
 Raspberry Pi is plenty).
 
 The interface is available in **English** and **Norwegian**. Visitors in Norway, and anyone
@@ -41,6 +41,11 @@ switch language, and their choice is remembered.
   share with several people. Either one joins your family or lets them start their own, and
   works for people who already have an account too. You can also ask people
   from your other families to join a new one; they join once they accept.
+- **Who sees a list:** everything needs a login. A list is shown to all of its owner's
+  families, or to only some of them (e.g. a list just for friends). To show a list to someone
+  outside those families, turn on its **share link**: people with an account who open it can
+  see the list and reserve, until the owner turns the link off or makes a new one. New people
+  choose this when they sign up, and it can be changed under **Settings → Sharing**.
 - **Shared lists:** a couple's wedding list can have two owners, visible to both families.
 - **Occasions:** countdowns to birthdays, Christmas Eve and list dates; the next one in the
   family is shown at the top.
@@ -131,9 +136,11 @@ docker compose exec opengifts node scripts/reset-password.mjs kari newpassword #
 
 ## Privacy and security
 
-- Reservation data is assembled in one module (`src/lib/server/reservations.ts`). Owners,
-  co-owners, signed-out visitors and people outside the family get exactly the same page
-  data whether anything is reserved or not, and tests check this byte for byte.
+- Reservation data is assembled in one module (`src/lib/server/reservations.ts`). Owners and
+  co-owners get exactly the same page data whether anything is reserved or not, and tests
+  check this byte for byte. Everything except the login, sign-up, password-reset and privacy
+  pages needs a login (`src/hooks.server.ts`); who may open a list is decided in one place
+  (`canViewList` in `src/lib/server/views.ts`).
 - Sign-up is invite-only. Link autofill refuses private and local network addresses.
 - A strict Content Security Policy only lets the site's own scripts run.
 - Theme packs are validated data (colours, fonts and decorations from fixed menus), never CSS.
@@ -144,8 +151,19 @@ docker compose exec opengifts node scripts/reset-password.mjs kari newpassword #
 A visitor who hasn't picked a language gets Norwegian if they're in Norway or their browser
 prefers Norwegian over English, and English otherwise. "In Norway" comes from the browser's
 time zone, or from a country header if your proxy adds one (`CF-IPCountry` from Cloudflare,
-`CloudFront-Viewer-Country`, or `X-Country-Code`, e.g. from nginx's GeoIP module). No visitor
-addresses are looked up anywhere. The rules live in `src/lib/server/language.ts`.
+`CloudFront-Viewer-Country`, or `X-Country-Code`, e.g. from nginx's GeoIP module). The rules
+live in `src/lib/server/language.ts`.
+
+What this means for privacy:
+
+- The browser's language list and any country header are read on each request to pick the
+  language, and are never stored.
+- The time zone is kept in a cookie (`tz`) in the visitor's own browser, so the server can
+  read it; the server doesn't save it.
+- No visitor addresses are looked up anywhere.
+- Only the result is kept: the language (`en` or `nb`) is saved on a person's account when
+  they sign up or first log in, and whenever they pick one. Nothing about their location is
+  saved.
 
 All text lives in `src/lib/i18n/messages/`, with English and Norwegian side by side in each
 file. The Norwegian object must have exactly the same keys as the English one, so a missing

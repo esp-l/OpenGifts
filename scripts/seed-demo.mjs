@@ -118,6 +118,7 @@ function person(key, name, opts = {}) {
 		is_admin: false,
 		invited_by_id: null,
 		last_seen_updates_at: now - 6 * DAY,
+		sharing_chosen_at: now - 40 * DAY,
 		language: lang
 	});
 	insert('account', {
@@ -169,7 +170,7 @@ function list(ownerKey, title, opts = {}) {
 		description: opts.description ?? null,
 		is_default: !!opts.isDefault,
 		layout: opts.layout ?? 'grid',
-		visibility: opts.visibility ?? 'link',
+		share_code: opts.shareCode ?? null,
 		theme: opts.theme ?? 'enkel',
 		event_date: opts.eventDate ?? null,
 		position: opts.position ?? 0,
@@ -261,10 +262,10 @@ const [oKeyboard, oFavour, oSocks, oTips, oRemoved] = await items(olaMain, [
 	{ title: L('Tips: books about fly fishing', 'Tips: bøker om fluefiske'), kind: 'other', reservable: false, description: L('Just ideas, nothing to reserve. Tell me what you\'d recommend!', 'Bare tips, ikke noe å reservere. Si gjerne ifra hva du anbefaler!') },
 	{ title: L('Barbecue set', 'Grillsett'), price: 899, archived: true, pic: ['box', '#444', BG.grey] }
 ]);
-// Ola's second list: a dated, family-only list for the new flat.
+// Ola's second list: a dated list for the new flat, with its share link turned on (/s/demo-new-flat).
 const olaFlat = list('ola', L('New flat', 'Ny leilighet'), {
 	layout: 'grid',
-	visibility: 'family',
+	shareCode: 'demo-new-flat',
 	eventDate: inDays(45),
 	description: L('We\'re moving! There\'ll be a housewarming too.', 'Vi flytter! Innflyttingsfest blir det også.'),
 	position: 1

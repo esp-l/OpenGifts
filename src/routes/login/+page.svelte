@@ -6,7 +6,7 @@
 	import { useI18n } from '#lib/i18n/context.ts';
 	import type { PageProps } from './$types';
 
-	let { form }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	const { t } = useI18n();
 	let busy = $state(false);
 </script>
@@ -17,6 +17,14 @@
 	<div class="mb-4 flex justify-end"><LanguagePicker /></div>
 	<h1 class="mb-1 text-3xl font-black">{t('auth.loginTitle')}</h1>
 	<p class="mb-6 text-muted">{t('auth.loginSub')}</p>
+	{#if data.sharedBy}
+		<div class="mb-6 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm">
+			<p class="font-semibold">{t('share.sharedBy', { name: data.sharedBy })}</p>
+			<p class="mt-1 text-muted">{t('share.noAccount', { first: data.sharedBy.split(' ')[0] })}</p>
+		</div>
+	{:else if data.toList}
+		<p class="mb-6 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm font-semibold">{t('share.loginToSee')}</p>
+	{/if}
 	{#if page.url.searchParams.has('deleted')}
 		<p class="mb-6 rounded-xl border border-mint/40 bg-mint/10 p-3 text-sm">{t('auth.accountDeleted')}</p>
 	{/if}

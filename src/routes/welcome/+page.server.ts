@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import { LAYOUTS, wishlist, type Layout } from '#lib/server/db/schema.ts';
+import { LAYOUTS, user, wishlist, type Layout } from '#lib/server/db/schema.ts';
 import { ensureTiers, getDefaultWishlist } from '#lib/server/wishlists.ts';
 import { userPath } from '#lib/username.ts';
 import { importTargets } from '#lib/server/import/run.ts';
@@ -20,7 +20,9 @@ export const load: PageServerLoad = ({ locals }) => {
 		hasAvatar: !!locals.user.image,
 		site: getSiteSettings(),
 		imported: getImportNotice(locals.user.id),
-		listHref: userPath(locals.user.username ?? locals.user.id)
+		listHref: userPath(locals.user.username ?? locals.user.id),
+		/** For "Who can see your wishlist?"; the share link saves straight away. */
+		list: list ? { id: list.id, shareCode: list.shareCode } : null
 	};
 };
 
@@ -34,6 +36,8 @@ export const actions: Actions = {
 			if (layout === 'tiers') ensureTiers(list.id, locals.lang);
 			db.update(wishlist).set({ layout: layout as Layout }).where(eq(wishlist.id, list.id)).run();
 		}
+		// Seeing this page answers "who can see it" (only the family, unless they turned the link on).
+		db.update(user).set({ sharingChosenAt: new Date() }).where(eq(user.id, locals.user.id)).run();
 		// Straight on to adding the first wish.
 		redirect(303, `${userPath(locals.user.username ?? locals.user.id)}?add=1`);
 	}

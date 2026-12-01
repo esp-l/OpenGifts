@@ -19,6 +19,9 @@ import { importTargets } from '#lib/server/import/run.ts';
 import { errMsg, msg } from '#lib/server/i18n.ts';
 import { getSiteSettings } from '#lib/server/site.ts';
 import { AccountError, deleteAccount } from '#lib/server/accounts.ts';
+import { listWishlists } from '#lib/server/wishlists.ts';
+import { localizeDefaultName } from '#lib/server/defaultNames.ts';
+import { userPath } from '#lib/username.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals }) => {
@@ -36,7 +39,15 @@ export const load: PageServerLoad = ({ locals }) => {
 		familyRequests: familyRequestsFor(me.id).map((r) => ({ familyId: r.familyId, familyName: r.familyName, invitedBy: r.invitedBy })),
 		isAdmin: !!me.isAdmin,
 		siteConfigured: getSiteSettings().configured,
-		importLists: importTargets(me.id)
+		importLists: importTargets(me.id),
+		/** "Sharing": each of the user's own lists with its share link. */
+		sharing: listWishlists(me.id).map((l) => ({
+			id: l.id,
+			title: localizeDefaultName(l.title),
+			href: userPath(me.username ?? me.id, l.slug),
+			shareCode: l.shareCode,
+			someFamilies: l.audience === 'some'
+		}))
 	};
 };
 

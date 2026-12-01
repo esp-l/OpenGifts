@@ -259,7 +259,6 @@ describe('shared lists (co-owners)', () => {
 
 		const { createWishlist } = await import('./wishlists');
 		const list = createWishlist(kari.id, { title: 'Bryllup', eventDate: '2027-06-12' });
-		db.update(wishlist).set({ visibility: 'family' }).where(eq(wishlist.id, list.id)).run();
 		const fresh = db.select().from(wishlist).where(eq(wishlist.id, list.id)).get()!;
 		addCoOwner(fresh, kari.id, ola.id);
 

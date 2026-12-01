@@ -80,7 +80,7 @@ export function createDefaultWishlist(ownerId: string, lang: Lang = 'en') {
 
 export function updateWishlist(
 	list: Wishlist,
-	data: Partial<Pick<Wishlist, 'title' | 'description' | 'visibility' | 'theme' | 'eventDate' | 'font' | 'themePackId'>>
+	data: Partial<Pick<Wishlist, 'title' | 'description' | 'theme' | 'eventDate' | 'font' | 'themePackId'>>
 ) {
 	const values: Partial<Wishlist> = { ...data };
 	if (data.title && data.title !== list.title) values.slug = uniqueSlug(list.ownerId, data.title, list.id);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ShareToggle from '#lib/components/ShareToggle.svelte';
 	import { LayoutGrid, ListOrdered, Layers, StickyNote, ArrowRight, Info, Users, Download, TriangleAlert } from '@lucide/svelte';
 	import LayoutPreview from '#lib/components/LayoutPreview.svelte';
 	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
@@ -116,6 +117,15 @@
 				</label>
 			{/each}
 		</fieldset>
+		{#if data.list}
+			<section class="card grid gap-3 p-5">
+				<div>
+					<h2 class="text-lg font-extrabold">{t('share.question')}</h2>
+					<p class="mt-1 text-sm text-muted">{t('share.familyAlways')}</p>
+				</div>
+				<ShareToggle listId={data.list.id} code={data.list.shareCode} />
+			</section>
+		{/if}
 		{#if form?.message}<p class="text-sm text-danger">{form.message}</p>{/if}
 		<div class="flex flex-wrap items-center gap-4">
 			<button class="btn-primary px-6 py-3 text-base">{t('welcome.continue')} <ArrowRight size={18} /></button>

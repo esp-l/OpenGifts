@@ -190,7 +190,8 @@ export function exportAccount(userId: string) {
 			title: l.title,
 			description: l.description,
 			sharedWithYou: l.ownerId !== userId,
-			visibility: l.visibility,
+			visibleTo: l.audience === 'all' ? 'all your families' : 'some of your families',
+			shareLinkOn: !!l.shareCode,
 			eventDate: l.eventDate,
 			createdAt: iso(l.createdAt),
 			wishes: items

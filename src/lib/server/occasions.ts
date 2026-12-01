@@ -3,7 +3,7 @@ import { userPath } from '#lib/username.ts';
 import { db } from './db';
 import { user, wishlist, type User, type Wishlist } from './db/schema';
 import { peerIds } from './families';
-import { isListOwner, ownerUsers, sharesFamilyWithOwners } from './owners';
+import { inListAudience, isListOwner, ownerUsers } from './owners';
 import { joinNames } from '#lib/dates.ts';
 import type { Lang } from '#lib/i18n/index.ts';
 import { birthdayOccasion, christmasOccasion, eventOccasion, groupByDate, type OccasionGroup } from '#lib/occasions.ts';
@@ -29,7 +29,7 @@ export function familyOccasions(userId: string, lang: Lang, today = new Date(), 
 		.from(wishlist)
 		.where(isNotNull(wishlist.eventDate))
 		.all()
-		.filter((l) => isListOwner(userId, l) || sharesFamilyWithOwners(userId, l));
+		.filter((l) => isListOwner(userId, l) || inListAudience(userId, l));
 
 	return groupByDate([
 		christmasOccasion(today),

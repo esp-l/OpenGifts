@@ -11,6 +11,7 @@
 	import UpdatesBell from '#lib/components/UpdatesBell.svelte';
 	import OccasionBanner from '#lib/components/OccasionBanner.svelte';
 	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
+	import SharingQuestion from '#lib/components/SharingQuestion.svelte';
 	import { provideI18n, useI18n } from '#lib/i18n/context.ts';
 	import type { LayoutProps } from './$types';
 
@@ -135,6 +136,7 @@
 </header>
 <!-- Outside the sticky header, so it scrolls away and leaves the screen to the page. -->
 {#if data.nextOccasion}<OccasionBanner group={data.nextOccasion} />{/if}
+{#if data.sharingQuestion}<SharingQuestion lists={data.sharingQuestion} />{/if}
 
 <main class="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:pt-8 sm:pb-24">
 	{@render children()}

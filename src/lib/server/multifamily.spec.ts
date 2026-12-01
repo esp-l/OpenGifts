@@ -131,7 +131,7 @@ describe('people in several families', () => {
 
 	it('keep seeing a list as long as one shared family is left', () => {
 		const { mor, ola, hjemme, hytta } = setup();
-		const privat = { ...createWishlist(mor.u.id, { title: 'Privat' }), visibility: 'family' as const };
+		const privat = createWishlist(mor.u.id, { title: 'Privat' });
 		const lue = wish(mor.list, 'Lue');
 		reserve(ola.u, lue.id, {});
 		updateReservation(ola.u, listMyGifts(ola.u)[0].reservation.id, { purchased: true });

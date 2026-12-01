@@ -7,7 +7,7 @@ import { and, desc, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
 import { db } from './db';
 import { family, familyMember, item, user, wishlist } from './db/schema';
 import { familyIdsOf, familyRequestsFor } from './families';
-import { isListOwner, ownerUsers, sharesFamilyWithOwners } from './owners';
+import { inListAudience, isListOwner, ownerUsers } from './owners';
 
 const WINDOW_MS = 14 * 86_400_000;
 
@@ -40,7 +40,7 @@ export function getUpdates(userId: string, limit = 20): { updates: Update[]; uns
 	const visible = new Map<string, boolean>();
 	const grouped = new Map<string, Extract<Update, { kind: 'items' }>>();
 	for (const r of rows) {
-		if (!visible.has(r.list.id)) visible.set(r.list.id, !isListOwner(userId, r.list) && sharesFamilyWithOwners(userId, r.list));
+		if (!visible.has(r.list.id)) visible.set(r.list.id, !isListOwner(userId, r.list) && inListAudience(userId, r.list));
 		if (!visible.get(r.list.id)) continue;
 		const g = grouped.get(r.list.id);
 		if (g) {

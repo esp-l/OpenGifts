@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { Check, LogOut, Plus, Users, Palette, Settings2, FileDown, Trash2, UserPlus } from '@lucide/svelte';
+	import ShareToggle from '#lib/components/ShareToggle.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import WishlistrImport from '#lib/components/WishlistrImport.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
@@ -161,6 +162,20 @@
 				<button class="btn-ghost shrink-0"><Plus size={16} /> {t('settings.create')}</button>
 			</form>
 			{#if msg('families')?.message}<p class="mt-2 text-sm text-danger">{msg('families')?.message}</p>{/if}
+		</section>
+
+		<!-- Sharing: who outside the families can see each list -->
+		<section class="card p-6" id="sharing">
+			<h2 class="mb-1 text-lg font-extrabold">{t('share.settingsTitle')}</h2>
+			<p class="mb-5 text-sm text-muted">{t('share.settingsText')}</p>
+			<div class="grid gap-6">
+				{#each data.sharing as l (l.id)}
+					<div class="grid gap-1">
+						<ShareToggle listId={l.id} title={l.title} code={l.shareCode} />
+						{#if l.someFamilies}<a href={l.href} class="text-xs text-muted hover:text-ink">{t('settings.someFamiliesNote')}</a>{/if}
+					</div>
+				{/each}
+			</div>
 		</section>
 
 		<!-- Your data -->

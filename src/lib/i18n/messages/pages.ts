@@ -3,6 +3,7 @@ import { defineMessages } from '../core';
 /** My gifts and Family pages. */
 export default defineMessages({
 	en: {
+		errorHome: 'Go to the front page',
 		giftsTitle: 'My gifts',
 		giftsIntro: "Everything you've said you'll buy, alone or with others.",
 		bought: 'Bought',
@@ -34,6 +35,7 @@ export default defineMessages({
 		noFamily: "You're not in a family yet. Ask for an invite, or start one in Settings."
 	},
 	nb: {
+		errorHome: 'Gå til forsiden',
 		giftsTitle: 'Mine gaver',
 		giftsIntro: 'Alt du har sagt at du skal kjøpe, alene eller sammen med andre.',
 		bought: 'Kjøpt',

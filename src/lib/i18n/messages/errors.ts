@@ -38,6 +38,9 @@ export default defineMessages({
 		// lists and items
 		personNotFound: 'No one by that name here',
 		listNotFound: "That wishlist doesn't exist",
+		listFamilyOnly: ({ name, first }: { name: string; first: string }) =>
+			`Only people in ${name}'s families can see this wishlist. If ${first} has sent you a share link, open that instead.`,
+		shareLinkOff: 'This share link has been turned off. Ask the person who sent it for a new one.',
 		noListsYet: 'No wishlists yet',
 		signInFirst: 'Sign in first',
 		signInToReserve: 'Sign in to reserve gifts',
@@ -64,6 +67,8 @@ export default defineMessages({
 		invalidDate: 'Invalid date',
 		chooseImage: 'Choose a picture',
 		chooseFamily: 'Choose one of your families',
+		chooseListFamily: 'Tick at least one family that can see the list',
+		shareNotYours: 'Only the list’s owners can change how it’s shared',
 		inviteNeedsName: 'Write the name of the person the invite is for',
 		wrongPassword: 'Wrong current password',
 		familyNeedsName: 'The family needs a name',
@@ -134,6 +139,9 @@ export default defineMessages({
 		sharedCantBeDefault: 'En delt liste kan ikke være hovedlisten din',
 		personNotFound: 'Fant ingen med det navnet',
 		listNotFound: 'Ønskelisten finnes ikke',
+		listFamilyOnly: ({ name, first }) =>
+			`Bare de som er i familiene til ${name} kan se denne ønskelisten. Har ${first} sendt deg en delingslenke, åpner du den i stedet.`,
+		shareLinkOff: 'Denne delingslenken er slått av. Be den som sendte den om en ny.',
 		noListsYet: 'Ingen ønskelister ennå',
 		signInFirst: 'Logg inn først',
 		signInToReserve: 'Logg inn for å reservere gaver',
@@ -159,6 +167,8 @@ export default defineMessages({
 		invalidDate: 'Ugyldig dato',
 		chooseImage: 'Velg et bilde',
 		chooseFamily: 'Velg en av familiene dine',
+		chooseListFamily: 'Kryss av minst én familie som kan se listen',
+		shareNotYours: 'Bare eierne av listen kan endre hvordan den deles',
 		inviteNeedsName: 'Skriv navnet til den invitasjonen er til',
 		wrongPassword: 'Feil nåværende passord',
 		familyNeedsName: 'Familien trenger et navn',

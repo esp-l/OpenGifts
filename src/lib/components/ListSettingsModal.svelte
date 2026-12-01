@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Globe, Lock, Star, Trash2, UserPlus, X, LogOut } from '@lucide/svelte';
+	import { Users, Star, Trash2, UserPlus, X, LogOut } from '@lucide/svelte';
+	import ShareToggle from './ShareToggle.svelte';
 	import Avatar from './Avatar.svelte';
 	import { untrack } from 'svelte';
 	import { THEME_INFO, THEMES, type ThemeKey } from '#lib/themes.ts';
@@ -20,7 +21,8 @@
 		candidates = null,
 		meId = null,
 		isCreator = false,
-		packs = []
+		packs = [],
+		sharing = null
 	}: {
 		open: boolean;
 		list?: WishlistView | null;
@@ -30,7 +32,27 @@
 		meId?: string | null;
 		isCreator?: boolean;
 		packs?: PackView[];
+		/** Who can see the list: its families (all or some) and its share link. Owners only. */
+		sharing?: {
+			audience: 'all' | 'some';
+			chosen: string[];
+			shareCode: string | null;
+			families: { id: string; name: string; memberNames: string[] }[];
+		} | null;
 	} = $props();
+
+	let audience = $state<'all' | 'some'>('all');
+	let chosenFamilies = $state<string[]>([]);
+	let shareCode = $state<string | null>(null);
+	$effect(() => {
+		if (!open) return;
+		untrack(() => {
+			audience = list ? (sharing?.audience ?? 'all') : 'all';
+			chosenFamilies = list ? [...(sharing?.chosen ?? [])] : [];
+			shareCode = sharing?.shareCode ?? null;
+		});
+	});
+	const memberList = (names: string[]) => names.slice(0, 4).join(', ') + (names.length > 4 ? ' …' : '');
 
 	let error = $state<string | null>(null);
 	// `look` is a built-in theme key or "pack:<id>". Theme and font are picked together:
@@ -142,26 +164,41 @@
 				{/each}
 			</div>
 		</fieldset>
-		{#if list}
+		{#if sharing && sharing.families.length > 1}
 			<fieldset class="grid gap-2">
-				<legend class="label">{t('listSettings.whoCanSee')}</legend>
-				<label class="flex items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
-					<input type="radio" name="visibility" value="link" checked={list.visibility === 'link'} class="mt-1 accent-[var(--accent)]" />
-					<span><strong class="flex items-center gap-1"><Globe size={14} /> {t('listSettings.visLink')}</strong>
-						<span class="text-muted">{t('listSettings.visLinkText')}</span></span
-					>
+				<legend class="label">{t('share.whichFamilies')}</legend>
+				<label class="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
+					<input type="radio" name="audience" value="all" bind:group={audience} class="mt-1 accent-[var(--accent)]" />
+					<strong>{t('share.allFamilies')}</strong>
 				</label>
-				<label class="flex items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
-					<input type="radio" name="visibility" value="family" checked={list.visibility === 'family'} class="mt-1 accent-[var(--accent)]" />
-					<span><strong class="flex items-center gap-1"><Lock size={14} /> {t('listSettings.visFamily')}</strong>
-						<span class="text-muted">{t('listSettings.visFamilyText')}</span></span
-					>
+				<label class="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
+					<input type="radio" name="audience" value="some" bind:group={audience} class="mt-1 accent-[var(--accent)]" />
+					<span><strong>{t('share.someFamilies')}</strong> <span class="block text-xs text-muted">{t('share.someFamiliesHint')}</span></span>
 				</label>
+				{#if audience === 'some'}
+					<div class="ml-7 grid gap-1.5">
+						{#each sharing.families as f (f.id)}
+							<label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line p-2.5 text-sm has-checked:border-accent">
+								<input type="checkbox" name="families" value={f.id} bind:group={chosenFamilies} class="mt-0.5 accent-[var(--accent)]" />
+								<span class="min-w-0">
+									<strong class="flex items-center gap-1.5"><Users size={13} class="shrink-0" /> {f.name}</strong>
+									<span class="block truncate text-xs text-muted">{memberList(f.memberNames)}</span>
+								</span>
+							</label>
+						{/each}
+					</div>
+				{/if}
 			</fieldset>
 		{/if}
 		{#if error}<p class="text-sm text-danger">{error}</p>{/if}
 		<button class="btn-primary">{list ? t('listSettings.save') : t('listSettings.create')}</button>
 	</form>
+
+	{#if list && sharing}
+		<section class="mt-6 border-t border-line pt-4">
+			<ShareToggle listId={list.id} title={t('listSettings.whoCanSee')} bind:code={shareCode} />
+		</section>
+	{/if}
 
 	{#if list && !list.isDefault}
 		<section class="mt-6 grid gap-3 border-t border-line pt-4">

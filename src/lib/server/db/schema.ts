@@ -11,8 +11,9 @@ const createdAt = () => integer('created_at', { mode: 'timestamp_ms' }).default(
 export const LAYOUTS = ['grid', 'ranked', 'tiers', 'pinboard'] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
-export const VISIBILITIES = ['link', 'family'] as const;
-export type Visibility = (typeof VISIBILITIES)[number];
+/** Which of the owners' families see a list: all of them, or only the ones in `list_family`. */
+export const AUDIENCES = ['all', 'some'] as const;
+export type Audience = (typeof AUDIENCES)[number];
 
 export const TILE_SIZES = ['s', 'm', 'l'] as const;
 export type TileSize = (typeof TILE_SIZES)[number];
@@ -88,7 +89,10 @@ export const wishlist = sqliteTable(
 		description: text('description'),
 		isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
 		layout: text('layout', { enum: LAYOUTS }).notNull().default('grid'),
-		visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('link'),
+		/** Which families see it; with 'some', only the families in `list_family` (none left = owners only). */
+		audience: text('audience', { enum: AUDIENCES }).notNull().default('all'),
+		/** Secret code of the list's share link (/s/<code>); null = sharing off. */
+		shareCode: text('share_code').unique(),
 		theme: text('theme', { enum: LIST_THEMES }).notNull().default('enkel'),
 		/** Font choice within the theme (see src/lib/fonts.ts); null = the theme's own font. */
 		font: text('font'),
@@ -241,6 +245,40 @@ export const itemGiver = sqliteTable(
 		addedAt: createdAt()
 	},
 	(t) => [index('item_giver_item_idx').on(t.itemId)]
+);
+
+/** The families that see a list whose audience is 'some'. */
+export const listFamily = sqliteTable(
+	'list_family',
+	{
+		wishlistId: text('wishlist_id')
+			.notNull()
+			.references(() => wishlist.id, { onDelete: 'cascade' }),
+		familyId: text('family_id')
+			.notNull()
+			.references(() => family.id, { onDelete: 'cascade' })
+	},
+	(t) => [primaryKey({ columns: [t.wishlistId, t.familyId] })]
+);
+
+/**
+ * People outside the list's families who opened its share link. Access only counts while
+ * `shareCode` matches the list's current code, so turning sharing off or making a new link
+ * cuts everyone off.
+ */
+export const listShareAccess = sqliteTable(
+	'list_share_access',
+	{
+		wishlistId: text('wishlist_id')
+			.notNull()
+			.references(() => wishlist.id, { onDelete: 'cascade' }),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		shareCode: text('share_code').notNull(),
+		addedAt: createdAt()
+	},
+	(t) => [primaryKey({ columns: [t.wishlistId, t.userId] }), index('list_share_access_user_idx').on(t.userId)]
 );
 
 /**

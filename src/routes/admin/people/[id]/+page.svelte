@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { ArrowLeft, Check, Clock, Copy, ExternalLink, Gift, KeyRound, Lock, LogOut, Shield, ShieldCheck, Trash2, Users, BookmarkPlus } from '@lucide/svelte';
+	import { ArrowLeft, Check, Clock, Copy, ExternalLink, Gift, KeyRound, Link2, Lock, LogOut, Shield, ShieldCheck, Trash2, Users, BookmarkPlus } from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import ItemImage from '#lib/components/ItemImage.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
@@ -158,7 +158,8 @@
 			<div class="flex flex-wrap items-baseline gap-x-2">
 				<strong>{list.title}</strong>
 				{#if list.createdBy}<span class="text-xs text-muted">{t('admin.sharedListBy', { name: list.createdBy })}</span>{/if}
-				{#if list.visibility === 'family'}<span class="inline-flex items-center gap-0.5 text-xs text-muted"><Lock size={11} /> {t('admin.familyOnly')}</span>{/if}
+				{#if list.audience === 'some'}<span class="inline-flex items-center gap-0.5 text-xs text-muted"><Lock size={11} /> {t('admin.someFamilies')}</span>{/if}
+				{#if list.shared}<span class="inline-flex items-center gap-0.5 text-xs text-muted"><Link2 size={11} /> {t('admin.shareLinkOn')}</span>{/if}
 				<a href={userPath(list.creatorUsername, list.slug)} class="ml-auto inline-flex items-center gap-1 text-xs text-muted hover:text-ink"><ExternalLink size={12} /> {t('admin.openList')}</a>
 			</div>
 			<ul class="mt-2 divide-y divide-line">

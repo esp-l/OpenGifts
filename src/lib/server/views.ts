@@ -3,7 +3,8 @@ import { userPath } from '#lib/username.ts';
 import { db } from './db';
 import { item, user, wishlist, type Item, type Tier, type User, type Wishlist } from './db/schema';
 import { peerIds } from './families';
-import { coOwnedLists, isListOwner, ownerIdsOf, ownerUsers, sharesFamilyWithOwners } from './owners';
+import { coOwnedLists, inListAudience, isListOwner, ownerIdsOf, ownerUsers } from './owners';
+import { canReserveOn, hasShareAccess } from './share';
 import { listOccasions } from './occasions';
 import { getPack, usablePacks } from './themepacks';
 import { coGiverCandidates, reservationsFor, type Viewer } from './reservations';
@@ -57,7 +58,8 @@ function wishlistView(w: Wishlist, ownerUsername: string) {
 		description: w.description,
 		isDefault: w.isDefault,
 		layout: w.layout,
-		visibility: w.visibility,
+		audience: w.audience,
+		shared: !!w.shareCode,
 		theme: w.theme,
 		font: w.font,
 		themePackId: w.themePackId,
@@ -103,7 +105,7 @@ function profileLists(viewer: Viewer | null | undefined, profile: User) {
  */
 export function buildWishlistView(viewer: Viewer | null | undefined, owner: User, list: Wishlist) {
 	const isOwner = isListOwner(viewer?.id, list);
-	const isFamily = !!viewer && sharesFamilyWithOwners(viewer.id, list);
+	const isFamily = !!viewer && canReserveOn(viewer.id, list);
 	return {
 		owner: publicUser(owner),
 		/** All owners, creator first. More than one for shared lists (e.g. a wedding list). */
@@ -127,9 +129,9 @@ export function buildWishlistView(viewer: Viewer | null | undefined, owner: User
 	};
 }
 
-/** Whether the viewer may open this list at all. */
+/** Whether the viewer may open this list at all: an owner, in its families, or through its share link. */
 export function canViewList(viewer: Viewer | null | undefined, list: Wishlist) {
-	return list.visibility === 'link' || (!!viewer && (isListOwner(viewer.id, list) || sharesFamilyWithOwners(viewer.id, list)));
+	return !!viewer && (isListOwner(viewer.id, list) || inListAudience(viewer.id, list) || hasShareAccess(viewer.id, list));
 }
 
 /** People in the viewer's families who could be added as co-owners. */

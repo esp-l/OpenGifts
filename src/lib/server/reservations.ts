@@ -24,7 +24,8 @@ import { db } from './db';
 import { deleteImage } from './images';
 import { localizeDefaultName } from './defaultNames';
 import { peerIds, sharesFamily } from './families';
-import { isListOwner, ownerIdsOf, ownerUsers, ownersPeerIds, sharesFamilyWithOwners } from './owners';
+import { audiencePeerIds, isListOwner, ownerIdsOf, ownerUsers } from './owners';
+import { canReserveOn } from './share';
 import {
 	item,
 	reservation,
@@ -82,7 +83,7 @@ export interface ItemReservations {
 
 /** Only signed-in members of one of the owners' families, never an owner or co-owner. */
 export function canSeeReservations(viewer: Viewer | null | undefined, list: Pick<Wishlist, 'id' | 'ownerId'>): viewer is Viewer {
-	return !!viewer && !isListOwner(viewer.id, list) && sharesFamilyWithOwners(viewer.id, list);
+	return !!viewer && canReserveOn(viewer.id, list);
 }
 
 export type Participant = { id: string; name: string; image: string | null };
@@ -183,7 +184,7 @@ function familyItem(viewer: Viewer, itemId: string) {
 		.get();
 	if (!row || row.item.archivedAt || row.item.receivedAt) throw new ReservationError('errors.itemGone');
 	if (isListOwner(viewer.id, row.list)) throw new ReservationError('errors.ownList');
-	if (!sharesFamilyWithOwners(viewer.id, row.list)) throw new ReservationError('errors.notFamily');
+	if (!canReserveOn(viewer.id, row.list)) throw new ReservationError('errors.notFamily');
 	return row;
 }
 
@@ -438,7 +439,7 @@ export function clearUnclaimedImports(itemId: string) {
  */
 export function coGiverCandidates(viewer: Viewer | null | undefined, list: Pick<Wishlist, 'id' | 'ownerId'>) {
 	if (!canSeeReservations(viewer, list)) return null;
-	const ownerPeers = ownersPeerIds(list);
+	const ownerPeers = audiencePeerIds(list);
 	const owners = new Set(ownerIdsOf(list));
 	const ids = [...peerIds(viewer.id)].filter((id) => ownerPeers.has(id) && id !== viewer.id && !owners.has(id));
 	if (!ids.length) return [];

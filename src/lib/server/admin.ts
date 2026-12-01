@@ -154,7 +154,8 @@ export function personDetail(userId: string) {
 				title: l.title,
 				slug: l.slug,
 				isDefault: l.isDefault,
-				visibility: l.visibility,
+				audience: l.audience,
+				shared: !!l.shareCode,
 				creatorUsername: creator?.username ?? l.ownerId,
 				/** Set when the person co-owns the list rather than created it. */
 				createdBy: l.ownerId === userId ? null : (creator?.name ?? null),

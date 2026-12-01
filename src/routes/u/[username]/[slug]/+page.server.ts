@@ -3,7 +3,7 @@ import { errMsg, msg } from '#lib/server/i18n.ts';
 import { userPath } from '#lib/username.ts';
 import { and, eq, max } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import { ITEM_KINDS, LAYOUTS, LIST_THEMES, TILE_SIZES, VISIBILITIES, tier, wishlist, type Item } from '#lib/server/db/schema.ts';
+import { ITEM_KINDS, LAYOUTS, LIST_THEMES, TILE_SIZES, tier, wishlist, type Item, type Wishlist } from '#lib/server/db/schema.ts';
 import { saveImageFromFile, saveImageFromUrl } from '#lib/server/images.ts';
 import { createItem, getOwnedItem, removeItem, setTileSize, updateItem, type ItemInput } from '#lib/server/items.ts';
 import {
@@ -20,7 +20,8 @@ import { buildWishlistView, canViewList } from '#lib/server/views.ts';
 import { dismissImportNotice, getImportNotice } from '#lib/server/import/invited.ts';
 import { localizeDefaultName } from '#lib/server/defaultNames.ts';
 import { ReceivedError, giverCandidates, giversFromForm, markReceived } from '#lib/server/received.ts';
-import { OwnerError, addCoOwner, coOwnerIds, isListOwner, removeCoOwner } from '#lib/server/owners.ts';
+import { OwnerError, addCoOwner, chosenFamilyIds, coOwnerIds, isListOwner, removeCoOwner, setListAudience } from '#lib/server/owners.ts';
+import { audienceChoices } from '#lib/server/share.ts';
 import {
 	createWishlist,
 	ensureTiers,
@@ -48,7 +49,7 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 	const { owner, list } = resolve(params);
 	if (!canViewList(locals.user, list)) {
 		if (!locals.user) redirect(303, `/login?next=${encodeURIComponent(url.pathname)}`);
-		error(404, msg('errors.listNotFound'));
+		error(403, msg('errors.listFamilyOnly', { name: owner.name, first: owner.name.split(' ')[0] }));
 	}
 	// Only the person it was imported for, on that list. Counts wishes, never reservations.
 	const notice = locals.user ? getImportNotice(locals.user.id) : null;
@@ -56,11 +57,30 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 	return {
 		...buildWishlistView(locals.user, owner, list),
 		giverCandidates: owns ? giverCandidates(list) : null,
+		/** For the owners' "Who can see it" settings. */
+		sharing: owns ? { audience: list.audience, chosen: chosenFamilyIds(list.id), shareCode: list.shareCode, families: audienceChoices(list) } : null,
 		importNotice: notice && !notice.failed && notice.listId === list.id && list.ownerId === locals.user!.id ? notice : null
 	};
 };
 
 type Event = RequestEvent<{ username: string; slug: string }>;
+
+/** The list settings' "Which families" choice; null when the form doesn't have it (one family). */
+function parseAudience(form: FormData) {
+	const audience = form.get('audience');
+	if (audience !== 'all' && audience !== 'some') return null;
+	return { audience: audience as 'all' | 'some', families: form.getAll('families').map(String) };
+}
+
+function applyAudience(list: Pick<Wishlist, 'id' | 'ownerId'>, a: { audience: 'all' | 'some'; families: string[] }) {
+	try {
+		setListAudience(list, a.audience, a.families);
+	} catch (e) {
+		if (e instanceof OwnerError) return fail(400, { message: errMsg(e) });
+		throw e;
+	}
+	return null;
+}
 
 function requireOwner(event: Event) {
 	const me = event.locals.user;
@@ -224,18 +244,20 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const title = text(form, 'title', 80);
 		if (!title) return fail(400, { message: msg('errors.listNeedsName') });
-		const visibility = String(form.get('visibility'));
 		const look = parseLook(form, me.id, list.theme);
 		if ('error' in look) return fail(400, { message: look.error });
+		// Checked and saved first, so a refused family choice leaves the rest unsaved too.
+		const audience = parseAudience(form);
+		if (audience) {
+			const res = applyAudience(list, audience);
+			if (res) return res;
+		}
 		const updated = updateWishlist(list, {
 			...look,
 			eventDate: list.isDefault ? null : parseDate(form.get('eventDate')),
 			// The default title is shown translated; saving it as shown isn't a rename (and mustn't change the link).
 			title: title === localizeDefaultName(list.title) ? list.title : title,
-			description: text(form, 'description', 500),
-			visibility: (VISIBILITIES as readonly string[]).includes(visibility)
-				? (visibility as (typeof VISIBILITIES)[number])
-				: list.visibility
+			description: text(form, 'description', 500)
 		});
 		if (updated.slug !== list.slug) redirect(303, userPath(owner.username!, updated.slug));
 	},
@@ -248,12 +270,15 @@ export const actions: Actions = {
 		if (!title) return fail(400, { message: msg('errors.listNeedsName') });
 		const look = parseLook(form, me.id, 'enkel');
 		if ('error' in look) return fail(400, { message: look.error });
+		const audience = parseAudience(form);
+		if (audience?.audience === 'some' && !audience.families.length) return fail(400, { message: msg('errors.chooseListFamily') });
 		const created = createWishlist(me.id, {
 			...look,
 			title,
 			description: text(form, 'description', 500),
 			eventDate: parseDate(form.get('eventDate'))
 		});
+		if (audience) applyAudience(created, audience);
 		redirect(303, userPath(me.username!, created.slug));
 	},
 

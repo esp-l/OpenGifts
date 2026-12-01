@@ -16,10 +16,10 @@ export default defineMessages({
 			'What you add: your wishlists and wishes, with links, pictures and prices; the gifts you reserve and any messages you write with them; your families, invites and theme packs.',
 		whatActivity: 'When you last used the site, so that unused accounts can be deleted (see below).',
 		whatCookies:
-			'Cookies: one that keeps you signed in, and ones that remember your language and colour mode. There are no tracking, advertising or analytics cookies, and nothing is shared with anyone else.',
+			'Cookies: one that keeps you signed in, and ones that remember your language and your device’s time zone. Until you pick a language, it is chosen from your browser’s language setting and that time zone; neither is saved on the server, only the language itself. There are no tracking, advertising or analytics cookies, and nothing is shared with anyone else.',
 		whoSeesTitle: 'Who sees what',
-		whoSees1: 'People in your families see your wishlists. A list set to “anyone with the link” can also be seen by people you give the link to, without reservations.',
-		whoSees2: 'Reservations are seen by your family, but never by the person whose list it is, and never by visitors outside the family.',
+		whoSees1: 'You must be logged in to see anything. People in your families see your wishlists (or, if you choose, only some of your families). If you turn on a list’s share link, people with an account here who open it can see that list and reserve gifts too, until you turn the link off.',
+		whoSees2: 'Reservations are seen by the people who can see the list, but never by the person whose list it is. Names are only shown to people who share a family with whoever reserved.',
 		whoSees3: 'The person running the site has technical access to the database, like any host. Passwords can’t be read from it. Site admins see everyone’s name, username, email address, families, lists and wishes in the admin pages, but never reservations.',
 		outsideTitle: 'Other websites',
 		outside1:
@@ -55,10 +55,10 @@ export default defineMessages({
 			'Det du legger inn: ønskelistene og ønskene dine, med lenker, bilder og priser; gavene du reserverer og meldinger du skriver til dem; familiene dine, invitasjoner og temapakker.',
 		whatActivity: 'Når du sist brukte siden, slik at kontoer som ikke brukes kan slettes (se under).',
 		whatCookies:
-			'Informasjonskapsler: én som holder deg innlogget, og noen som husker språk og fargemodus. Det er ingen sporing, reklame eller analyse, og ingenting deles med andre.',
+			'Informasjonskapsler: én som holder deg innlogget, og noen som husker språk og enhetens tidssone. Til du velger språk selv, velges det ut fra nettleserens språkinnstilling og tidssonen; ingen av delene lagres på serveren, bare selve språket. Det er ingen sporing, reklame eller analyse, og ingenting deles med andre.',
 		whoSeesTitle: 'Hvem ser hva',
-		whoSees1: 'De i familiene dine ser ønskelistene dine. En liste som er åpen for «alle med lenken» kan også ses av dem du gir lenken til, uten reservasjoner.',
-		whoSees2: 'Reservasjoner ses av familien, men aldri av den som eier listen, og aldri av besøkende utenfor familien.',
+		whoSees1: 'Du må være logget inn for å se noe. De i familiene dine ser ønskelistene dine (eller bare noen av familiene, hvis du velger det). Slår du på delingslenken til en liste, kan de med konto her som åpner den, også se listen og reservere gaver, til du slår lenken av.',
+		whoSees2: 'Reservasjoner ses av dem som kan se listen, men aldri av den som eier listen. Navn vises bare til dem som er i samme familie som den som reserverte.',
 		whoSees3: 'Den som drifter siden har teknisk tilgang til databasen, slik alle som drifter en nettside har. Passord kan ikke leses derfra. Administratorer ser alles navn, brukernavn, e-postadresse, familier, lister og ønsker på administrasjonssidene, men aldri reservasjoner.',
 		outsideTitle: 'Andre nettsider',
 		outside1:

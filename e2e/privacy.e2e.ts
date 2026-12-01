@@ -67,9 +67,12 @@ test('reservations stay hidden from the owner and from visitors', async ({ brows
 	await expect(mor.getByRole('heading', { name: 'Strikkepinner' })).toBeVisible();
 	const ownerBefore = await listText(mor);
 
+	// Signed out, nothing is shown: the list link leads to the login page.
 	const anon = await (await browser.newContext()).newPage();
 	await anon.goto('/u/mor/onskeliste');
-	const anonBefore = await listText(anon);
+	await expect(anon).toHaveURL(/\/login\?next=/);
+	await expect(anon.getByText('Logg inn for å se denne ønskelisten.')).toBeVisible();
+	expect(await listText(anon)).not.toMatch(/Strikkepinner/);
 
 	// Kari reserves it.
 	await kari.goto('/u/mor/onskeliste');
@@ -94,12 +97,9 @@ test('reservations stay hidden from the owner and from visitors', async ({ brows
 	await kari.reload();
 	await expect(kari.getByText('Du og Ola kjøper denne')).toBeVisible();
 
-	// The owner and the signed-out visitor see exactly what they saw before.
+	// The owner sees exactly what she saw before.
 	await mor.reload();
 	expect(await listText(mor)).toBe(ownerBefore);
-	await anon.reload();
-	expect(await listText(anon)).toBe(anonBefore);
-	expect(anonBefore).not.toMatch(/Reservert|kjøper denne|medgiver|Deler gjerne/);
 	expect(ownerBefore).not.toMatch(/medgiver|Deler gjerne/);
 
 	// Mor's bell shows nothing about it either; Kari's shows Mor's new wish.
@@ -290,4 +290,64 @@ test('a personal invite is clearly for one person, who is told their Wishlistr w
 	await expect(per.getByText('Er du ikke Bestefar Per?')).toBeVisible();
 	await expect(per.getByLabel('Navnet ditt')).toHaveValue('Bestefar Per');
 	await per.screenshot({ path: 'test-results/personal-invite.png', fullPage: true });
+});
+
+test('a share link lets someone outside the family in, until it is turned off', async ({ browser }) => {
+	// Mor is in Familien Test; Kari B (karib) is only in Familien B.
+	const karib = await login(browser, 'karib');
+	await karib.goto('/u/mor/onskeliste');
+	await expect(karib.getByText('Bare de som er i familiene til Mor kan se denne ønskelisten.')).toBeVisible();
+
+	// Mor turns on the share link for her wishlist under Settings → Sharing.
+	const mor = await login(browser, 'mor');
+	await mor.goto('/settings');
+	const sharing = mor.locator('#sharing');
+	await sharing.getByText('Familien min, og de jeg sender en lenke til').first().click();
+	const link = sharing.getByLabel('Delingslenke').first();
+	await expect(link).toBeVisible();
+	const shareUrl = new URL(await link.inputValue());
+
+	// Signed out, the link leads to the login page, which says who shared it.
+	const guest = await (await browser.newContext()).newPage();
+	await guest.goto(shareUrl.pathname);
+	await expect(guest.getByText('Mor har delt en ønskeliste med deg. Logg inn for å se den.')).toBeVisible();
+	await expect(guest.getByText(/Har du ikke konto\? .*be Mor om å invitere deg/)).toBeVisible();
+	await guest.getByLabel('Brukernavn eller e-post').fill('karib');
+	await guest.getByLabel('Passord').fill('passord123');
+	await guest.getByRole('button', { name: 'Logg inn' }).click();
+	await guest.waitForURL('**/u/mor/**');
+	await expect(guest.getByRole('heading', { name: 'Strikkepinner' })).toBeVisible();
+
+	// Kari B can now open the list directly, and finds it under "Delt med deg".
+	await karib.goto('/u/mor/onskeliste');
+	await expect(karib.getByRole('heading', { name: 'Strikkepinner' })).toBeVisible();
+	await karib.goto('/people');
+	await expect(karib.getByRole('heading', { name: 'Delt med deg' })).toBeVisible();
+
+	// The owner badge says the link is on; turning it off cuts Kari B off again.
+	await mor.goto('/u/mor/onskeliste');
+	await expect(mor.getByText('Synlig for alle familiene dine + delingslenke')).toBeVisible();
+	await mor.goto('/settings');
+	await mor.locator('#sharing').getByText('Bare familien min').first().click();
+	await expect(mor.locator('#sharing').getByLabel('Delingslenke')).toHaveCount(0);
+	await karib.goto('/u/mor/onskeliste');
+	await expect(karib.getByText('Bare de som er i familiene til Mor kan se denne ønskelisten.')).toBeVisible();
+	await guest.goto(shareUrl.pathname);
+	await expect(guest.getByText('Denne delingslenken er slått av.')).toBeVisible();
+});
+
+test('accounts from before share links are asked once who can see their lists', async ({ browser }) => {
+	const Database = (await import('better-sqlite3')).default;
+	const sqlite = new Database('.e2e-data/wishlist.db');
+	sqlite.prepare(`update user set sharing_chosen_at = null where username = 'kari'`).run();
+	sqlite.close();
+
+	const kari = await login(browser, 'kari');
+	const dialog = kari.getByRole('dialog');
+	await expect(dialog.getByRole('heading', { name: 'Hvem kan se ønskelistene dine?' })).toBeVisible();
+	await expect(dialog.getByText('Bare familien min').first()).toBeVisible();
+	await dialog.getByRole('button', { name: 'Lagre' }).click();
+	await expect(dialog).toBeHidden();
+	await kari.reload();
+	await expect(kari.getByRole('heading', { name: 'Hvem kan se ønskelistene dine?' })).toHaveCount(0);
 });
