@@ -39,11 +39,8 @@ export const DEFAULT_PACK: PackConfig = {
 
 export const LIMITS = { name: 40, description: 160, emoji: 8, packsPerUser: 20 };
 
-/** The site's own surfaces a pack is drawn on; contrast is measured against these. */
-const SURFACES = {
-	light: { bg: '#f5f8fa', text: '#17222b' },
-	dark: { bg: '#10171e', text: '#eef3f6' }
-};
+/** The site's surface a pack is drawn on (see :root in src/routes/layout.css); contrast is measured against it. */
+const SURFACE = { bg: '#f4eee2', text: '#1c2230' };
 
 const HEX = /^#[0-9a-f]{6}$/;
 
@@ -120,10 +117,8 @@ export function parsePackConfig(raw: unknown): PackResult {
 /** Warnings (not errors) when accents don't stand out from the page or glows make text hard to read. */
 export function readabilityProblems(c: PackConfig): PackIssue[] {
 	const out: PackIssue[] = [];
-	if (contrast(c.accent.light, SURFACES.light.bg) < 3) out.push({ key: 'pack.warnAccentLight' });
-	if (contrast(c.accent.dark, SURFACES.dark.bg) < 3) out.push({ key: 'pack.warnAccentDark' });
-	if (contrast(c.glow.light, SURFACES.light.text) < 7) out.push({ key: 'pack.warnGlowLight' });
-	if (contrast(c.glow.dark, SURFACES.dark.text) < 7) out.push({ key: 'pack.warnGlowDark' });
+	if (contrast(c.accent.light, SURFACE.bg) < 3) out.push({ key: 'pack.warnAccentLight' });
+	if (contrast(c.glow.light, SURFACE.text) < 7) out.push({ key: 'pack.warnGlowLight' });
 	return out;
 }
 
@@ -131,11 +126,8 @@ export function readabilityProblems(c: PackConfig): PackIssue[] {
 export function packVars(c: PackConfig): Record<string, string> {
 	return {
 		'--pack-accent-light': c.accent.light,
-		'--pack-accent-dark': c.accent.dark,
 		'--pack-ink-light': inkFor(c.accent.light),
-		'--pack-ink-dark': inkFor(c.accent.dark),
 		'--pack-glow-light': c.glow.light,
-		'--pack-glow-dark': c.glow.dark,
 		'--pack-bg-opacity': String(c.backgroundOpacity)
 	};
 }

@@ -34,8 +34,8 @@ describe('theme pack validation', () => {
 		const pale = ok({ accent: { light: '#f7efe9', dark: '#5cc8d6' } });
 		expect(pale.ok).toBe(true);
 		if (pale.ok) expect(readabilityProblems(pale.value).map((p) => p.key)).toEqual(['pack.warnAccentLight']);
-		const bright = ok({ glow: { light: '#e3f0f2', dark: '#f0f0f0' } });
-		expect(bright.ok && readabilityProblems(bright.value).length).toBe(1);
+		const dim = ok({ glow: { light: '#8a8f99', dark: '#173640' } });
+		expect(dim.ok && readabilityProblems(dim.value).map((p) => p.key)).toEqual(['pack.warnGlowLight']);
 		expect(readabilityProblems(DEFAULT_PACK)).toEqual([]);
 		expect(ok({ backgroundOpacity: 0.9 }).ok).toBe(false);
 	});

@@ -14,8 +14,9 @@ export function createInvite(
 		familyId: string | null;
 		maxUses: number;
 		expiresInDays: number | null;
+		/** Who a personal invite is for; such an invite works once. */
 		forName?: string | null;
-		/** Imported for them on sign-up; such an invite is personal, so it works once. */
+		/** Imported for them on sign-up (personal invites only). */
 		wishlistrUser?: string | null;
 	}
 ) {
@@ -27,7 +28,7 @@ export function createInvite(
 			createdById,
 			kind: opts.kind,
 			familyId: opts.kind === 'join' ? opts.familyId : null,
-			maxUses: opts.wishlistrUser ? 1 : opts.maxUses,
+			maxUses: opts.forName || opts.wishlistrUser ? 1 : opts.maxUses,
 			forName: opts.forName || null,
 			wishlistrUser: opts.wishlistrUser || null,
 			expiresAt: opts.expiresInDays ? new Date(Date.now() + opts.expiresInDays * 86_400_000) : null
@@ -76,7 +77,8 @@ export function listInvites(userId: string) {
 		.from(invite)
 		.leftJoin(family, eq(family.id, invite.familyId))
 		.where(eq(invite.createdById, userId))
-		.orderBy(desc(invite.createdAt))
+		// Same-second invites keep the order they were made in.
+		.orderBy(desc(invite.createdAt), desc(sql`${invite}.rowid`))
 		.all();
 }
 

@@ -4,6 +4,7 @@ import auth from './messages/auth';
 import catalog from './messages/catalog';
 import errors from './messages/errors';
 import importer from './messages/importer';
+import invite from './messages/invite';
 import item from './messages/item';
 import list from './messages/list';
 import listSettings from './messages/listSettings';
@@ -22,7 +23,7 @@ import welcome from './messages/welcome';
 
 export { LANGUAGES, LANGUAGE_NAMES, LOCALES, isLang, type Lang, type Params };
 
-const areas = { admin, auth, catalog, errors, importer, item, list, listSettings, nav, occasion, pack, packs, pages, preview, privacy, received, reserve, settings, time, welcome };
+const areas = { admin, auth, catalog, errors, importer, invite, item, list, listSettings, nav, occasion, pack, packs, pages, preview, privacy, received, reserve, settings, time, welcome };
 type Areas = typeof areas;
 type EnTree = { [K in keyof Areas]: Areas[K]['en'] };
 

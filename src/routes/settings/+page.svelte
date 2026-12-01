@@ -1,34 +1,19 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { page } from '$app/state';
-	import { Copy, Check, LogOut, Plus, Users, Home, Palette, Settings2, LoaderCircle, FileDown, Trash2, UserPlus, UserCheck, Link as LinkIcon } from '@lucide/svelte';
+	import { Check, LogOut, Plus, Users, Palette, Settings2, FileDown, Trash2, UserPlus } from '@lucide/svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import WishlistrImport from '#lib/components/WishlistrImport.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
-	import { LOCALES } from '#lib/i18n/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const i18n = useI18n();
 	const t = i18n.t;
 
-	let inviteKind = $state<'join' | 'new_family'>('join');
-	/** "link": a shareable invite; "personal": for one named person, with their Wishlistr list. */
-	let inviteMode = $state<'link' | 'personal'>(page.url.hash === '#invite-personal' ? 'personal' : 'link');
-	let inviteForName = $state('');
-	let creatingInvite = $state(false);
-	let copiedCode = $state<string | null>(null);
 	let avatarInput: HTMLInputElement | undefined = $state();
 	let avatarForm: HTMLFormElement | undefined = $state();
 
-	const inviteUrl = (code: string) => `${page.url.origin}/register?invite=${code}`;
-	async function copy(code: string) {
-		await navigator.clipboard.writeText(inviteUrl(code));
-		copiedCode = code;
-		setTimeout(() => (copiedCode = null), 1800);
-	}
 	const msg = (section: string) => (form && 'section' in form && form.section === section ? form : null);
-	const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(LOCALES[i18n.lang], { day: 'numeric', month: 'short' });
 </script>
 
 <svelte:head><title>{t('settings.title')} · OpenGifts</title></svelte:head>
@@ -176,155 +161,6 @@
 				<button class="btn-ghost shrink-0"><Plus size={16} /> {t('settings.create')}</button>
 			</form>
 			{#if msg('families')?.message}<p class="mt-2 text-sm text-danger">{msg('families')?.message}</p>{/if}
-		</section>
-
-		<!-- Invites -->
-		<section class="card p-6" id="invite">
-			<h2 class="mb-3 text-lg font-extrabold">{t('settings.invite')}</h2>
-			<div class="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface/60 p-1" role="tablist" aria-label={t('settings.invite')}>
-				{#each [{ id: 'link', label: t('settings.inviteTabLink'), icon: LinkIcon }, { id: 'personal', label: t('settings.inviteTabPersonal'), icon: UserPlus }] as tab (tab.id)}
-					<button
-						type="button"
-						role="tab"
-						aria-selected={inviteMode === tab.id}
-						class="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center text-sm leading-tight font-semibold {inviteMode === tab.id
-							? 'bg-accent text-accent-ink'
-							: 'text-muted hover:bg-surface-2 hover:text-ink'}"
-						onclick={() => (inviteMode = tab.id as 'link' | 'personal')}><tab.icon size={15} class="shrink-0" /> {tab.label}</button
-					>
-				{/each}
-			</div>
-			<p class="mb-4 text-sm text-muted">{inviteMode === 'personal' ? t('settings.personalText') : t('settings.inviteText')}</p>
-			<form
-				method="post"
-				action="?/createInvite"
-				class="grid gap-4"
-				use:enhance={() => {
-					creatingInvite = true;
-					return async ({ update, result }) => {
-						await update({ reset: result.type === 'success' });
-						if (result.type === 'success') inviteForName = '';
-						creatingInvite = false;
-					};
-				}}
-			>
-				<input type="hidden" name="mode" value={inviteMode} />
-				{#if inviteMode === 'personal'}
-					<div class="grid gap-3 sm:grid-cols-2">
-						<label>
-							<span class="label">{t('settings.inviteForName')}</span>
-							<input class="input" name="forName" maxlength="60" required bind:value={inviteForName} placeholder={t('settings.inviteForNamePlaceholder')} />
-						</label>
-						<label>
-							<span class="label">{t('settings.inviteWishlistr')}</span>
-							<input class="input" name="wishlistr" maxlength="300" required placeholder="wishlistr.com/…" />
-						</label>
-					</div>
-					<p class="flex gap-2 rounded-xl border border-gold/40 bg-gold/5 p-3 text-sm">
-						<UserCheck size={16} class="mt-0.5 shrink-0 text-gold" />
-						<span>{t('settings.personalOnce', { name: inviteForName.trim() })}</span>
-					</p>
-				{/if}
-				<div class="grid gap-2 sm:grid-cols-2">
-					<label class="flex items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
-						<input type="radio" name="kind" value="join" bind:group={inviteKind} class="mt-1 accent-[var(--accent)]" />
-						<span><strong class="flex items-center gap-1"><Users size={14} /> {t('settings.joinOurs')}</strong>
-							<span class="text-muted">{t('settings.joinOursText')}</span></span
-						>
-					</label>
-					<label class="flex items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
-						<input type="radio" name="kind" value="new_family" bind:group={inviteKind} class="mt-1 accent-[var(--accent)]" />
-						<span><strong class="flex items-center gap-1"><Home size={14} /> {t('settings.startOwn')}</strong>
-							<span class="text-muted">{t('settings.startOwnText')}</span></span
-						>
-					</label>
-				</div>
-				<div class="grid gap-4 sm:grid-cols-3">
-					{#if inviteKind === 'join'}
-						<label>
-							<span class="label">{t('settings.family')}</span>
-							<select class="input" name="familyId">
-								{#each data.families as f (f.id)}<option value={f.id}>{f.name}</option>{/each}
-							</select>
-						</label>
-					{/if}
-					{#if inviteMode === 'link'}
-						<label>
-							<span class="label">{t('settings.uses')}</span>
-							<select class="input" name="maxUses">
-								<option value="1">{t('settings.once')}</option>
-								<option value="5">{t('settings.times', { n: 5 })}</option>
-								<option value="20">{t('settings.times', { n: 20 })}</option>
-							</select>
-						</label>
-					{/if}
-					<label>
-						<span class="label">{t('settings.expires')}</span>
-						<select class="input" name="expires">
-							<option value="7">{t('settings.inWeek')}</option>
-							<option value="30">{t('settings.inMonth')}</option>
-							<option value="0">{t('settings.never')}</option>
-						</select>
-					</label>
-				</div>
-				{#if msg('invites')?.message}<p class="text-sm text-danger">{msg('invites')?.message}</p>{/if}
-				<button class="btn-primary justify-self-start" disabled={creatingInvite || (inviteKind === 'join' && data.families.length === 0)}>
-					{#if creatingInvite}<LoaderCircle size={16} class="animate-spin" />{:else}<Plus size={16} />{/if}
-					{inviteMode === 'personal' ? t('settings.makePersonal') : t('settings.makeInvite')}
-				</button>
-			</form>
-
-			{#if data.invites.length}
-				<ul class="mt-6 grid gap-2">
-					{#each data.invites as inv (inv.code)}
-						{@const personal = !!inv.wishlistrUser}
-						<li
-							class="grid gap-2 rounded-xl border p-3 text-sm {inv.active ? (personal ? 'border-gold/40' : 'border-line') : 'border-line/50 opacity-50'} {form &&
-							'created' in form &&
-							form.created === inv.code
-								? 'border-accent! bg-accent/5'
-								: ''}"
-						>
-							<div class="min-w-0">
-								{#if personal}
-									<span class="mb-1 inline-flex items-center gap-1 rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-bold text-gold"><UserCheck size={12} /> {t('settings.personalBadge')}</span>
-								{/if}
-								<strong class="block"
-									>{#if inv.forName}{t('settings.inviteFor', { name: inv.forName })} · {/if}{inv.kind === 'join'
-										? t('settings.inviteJoin', { family: inv.familyName ?? t('settings.theFamily') })
-										: t('settings.inviteStart')}</strong
-								>
-								{#if inv.wishlistrUser}<span class="block text-xs text-accent">{t('settings.inviteWithList', { username: inv.wishlistrUser })}</span>{/if}
-								<span class="text-xs text-muted">
-									{t('settings.used', { n: inv.uses, max: inv.maxUses })}{#if inv.expiresAt}{t('settings.expiresOn', { date: fmtDate(inv.expiresAt) })}{/if}{#if !inv.active}{t('settings.inactive')}{/if}
-								</span>
-							</div>
-							{#if inv.active}
-								{#if personal && inv.forName}<p class="text-xs font-semibold text-gold">{t('settings.personalSendTo', { name: inv.forName })}</p>{/if}
-								<input
-									class="input py-1.5 font-mono text-xs"
-									readonly
-									value={inviteUrl(inv.code)}
-									aria-label={t('settings.inviteLink')}
-									onfocus={(e) => e.currentTarget.select()}
-								/>
-								<div class="flex flex-wrap items-center gap-2">
-									<button class="btn-ghost px-3 py-1.5 text-xs" onclick={() => copy(inv.code)}>
-										{#if copiedCode === inv.code}<Check size={14} /> {t('settings.copied')}{:else}<Copy size={14} /> {t('settings.copyLink')}{/if}
-									</button>
-									<form method="post" action="?/revokeInvite" use:enhance class="ml-auto">
-										<input type="hidden" name="code" value={inv.code} />
-										<button class="btn-quiet px-2 py-1.5 text-xs">{t('settings.revoke')}</button>
-									</form>
-								</div>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{/if}
-			{#if data.joined.length}
-				<p class="mt-4 text-xs text-muted">{t('settings.joinedVia', { names: data.joined.map((j) => j.name).join(', ') })}</p>
-			{/if}
 		</section>
 
 		<!-- Your data -->

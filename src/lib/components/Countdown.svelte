@@ -32,7 +32,7 @@
 					{#if first.days === 0}
 						{t('occasion.isToday', { what: join(first.items, label) })}
 					{:else}
-						<span class="text-accent">{first.days}</span>
+						<span class="text-ribbon">{first.days}</span>
 						{t('occasion.daysTo', { n: first.days })}
 						{join(first.items, inline)}
 					{/if}

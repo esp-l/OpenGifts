@@ -72,10 +72,7 @@
 		<input type="hidden" name="config" value={JSON.stringify(config)} />
 		<input type="hidden" name="removeBackground" value={removeBackground ? '1' : ''} />
 
-		<div class="grid gap-3 sm:grid-cols-2">
-			<PackPreview {config} mode="light" {name} {background} />
-			<PackPreview {config} mode="dark" {name} {background} />
-		</div>
+		<PackPreview {config} {name} {background} />
 
 		<div class="grid gap-4 sm:grid-cols-2">
 			<label>
@@ -106,14 +103,12 @@
 		<div class="grid gap-4 sm:grid-cols-2">
 			<fieldset class="grid gap-2">
 				<legend class="label">{t('packs.mainColour')}</legend>
-				<label class="flex items-center gap-2 text-sm"><input type="color" bind:value={config.accent.light} class="h-9 w-14 rounded" /> {t('packs.lightMode')}</label>
-				<label class="flex items-center gap-2 text-sm"><input type="color" bind:value={config.accent.dark} class="h-9 w-14 rounded" /> {t('packs.darkMode')}</label>
+				<input type="color" bind:value={config.accent.light} class="h-9 w-14 rounded" aria-label={t('packs.mainColour')} />
 				<span class="text-xs text-muted">{t('packs.mainColourHint')}</span>
 			</fieldset>
 			<fieldset class="grid gap-2">
 				<legend class="label">{t('packs.glow')}</legend>
-				<label class="flex items-center gap-2 text-sm"><input type="color" bind:value={config.glow.light} class="h-9 w-14 rounded" /> {t('packs.lightMode')}</label>
-				<label class="flex items-center gap-2 text-sm"><input type="color" bind:value={config.glow.dark} class="h-9 w-14 rounded" /> {t('packs.darkMode')}</label>
+				<input type="color" bind:value={config.glow.light} class="h-9 w-14 rounded" aria-label={t('packs.glow')} />
 				<span class="text-xs text-muted">{t('packs.glowHint')}</span>
 			</fieldset>
 		</div>

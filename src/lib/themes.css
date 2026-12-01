@@ -13,16 +13,10 @@
 /* ---------- Jul ---------- */
 .theme-jul {
 	--display: 'Mountains of Christmas', 'Nunito Variable', serif;
-	--bg-glow: #0f3b2b;
-	--accent: #e8434f;
-	--accent-strong: #c92f3b;
-	--accent-ink: #ffffff;
-	--gold: #f2c14e;
-}
-[data-theme='light'] .theme-jul {
 	--bg-glow: #dcefe4;
 	--accent: #c62f3b;
 	--accent-strong: #a6212c;
+	--accent-ink: #ffffff;
 	--gold: #a87a09;
 }
 .theme-jul h1,
@@ -35,16 +29,9 @@
 /* ---------- Bursdag ---------- */
 .theme-bursdag {
 	--display: 'Fredoka Variable', 'Nunito Variable', sans-serif;
-	--bg-glow: #3b1d5e;
-	--accent: #ff9f1c;
-	--accent-strong: #f08700;
-	--accent-ink: #2a1400;
-	--gold: #ffd23f;
-}
-[data-theme='light'] .theme-bursdag {
 	--bg-glow: #ffefd2;
-	--accent: #e8590c;
-	--accent-strong: #c94a06;
+	--accent: #c2410c;
+	--accent-strong: #a3360a;
 	--accent-ink: #ffffff;
 	--gold: #b8860b;
 }
@@ -52,16 +39,9 @@
 /* ---------- Bryllup ---------- */
 .theme-bryllup {
 	--display: 'Cormorant Garamond Variable', Georgia, serif;
-	--bg-glow: #3b3226;
-	--accent: #d9b779;
-	--accent-strong: #c9a35e;
-	--accent-ink: #2a2010;
-	--gold: #e8cf9c;
-}
-[data-theme='light'] .theme-bryllup {
 	--bg-glow: #f5ecdc;
-	--accent: #a8823f;
-	--accent-strong: #8c6a2c;
+	--accent: #8a6a2e;
+	--accent-strong: #6f5524;
 	--accent-ink: #ffffff;
 	--gold: #8c6a2c;
 }
@@ -76,16 +56,9 @@
 /* ---------- Dåp / konfirmasjon ---------- */
 .theme-dap {
 	--display: 'Quicksand Variable', 'Nunito Variable', sans-serif;
-	--bg-glow: #1d3651;
-	--accent: #8ec5ff;
-	--accent-strong: #6bb2ff;
-	--accent-ink: #0b2038;
-	--gold: #f3d9a4;
-}
-[data-theme='light'] .theme-dap {
 	--bg-glow: #e3effb;
-	--accent: #3a7bc8;
-	--accent-strong: #2c64a8;
+	--accent: #2f6db3;
+	--accent-strong: #255a96;
 	--accent-ink: #ffffff;
 	--gold: #a07a2c;
 }
@@ -114,7 +87,8 @@
 	inset: -100px 0 0 0;
 	z-index: -1;
 	pointer-events: none;
-	opacity: 0.55;
+	opacity: 0.9;
+	filter: drop-shadow(0 0 1px #9fb8c9);
 	background-image:
 		radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 51%),
 		radial-gradient(3px 3px at 80px 120px, #fff 50%, transparent 51%),
@@ -123,11 +97,6 @@
 		radial-gradient(2.5px 2.5px at 260px 90px, #fff 50%, transparent 51%);
 	background-size: 300px 220px;
 	animation: snow 22s linear infinite;
-}
-[data-theme='light'] .list-theme.theme-jul::after,
-[data-theme='light'] .list-theme.deco-snow::after {
-	opacity: 0.9;
-	filter: drop-shadow(0 0 1px #9fb8c9);
 }
 @keyframes snow {
 	to {
@@ -208,21 +177,6 @@
 	letter-spacing: -0.01em;
 }
 
-/* Decorative fonts are for headings; item titles stay readable. */
-.theme-jul h3 {
-	font-family: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
-	font-weight: 800;
-	letter-spacing: -0.01em;
-}
-
-/* OLED keeps each theme's colours and fonts but drops the background glow. */
-[data-theme='oled'] .list-theme::before {
-	display: none;
-}
-[data-theme='oled'] .list-theme {
-	--bg-glow: #000;
-}
-
 /* A font chosen in the list settings overrides the theme's own (see src/lib/fonts.ts). */
 .list-theme.has-font h1,
 .list-theme.has-font h2,
@@ -239,26 +193,11 @@
  * Values arrive as fixed custom properties (--pack-*) holding validated #rrggbb colours;
  * see src/lib/themepack.ts. Nothing else from a pack reaches CSS. */
 .theme-pack {
-	--accent: var(--pack-accent-dark);
-	--accent-strong: color-mix(in oklab, var(--pack-accent-dark) 85%, white);
-	--accent-ink: var(--pack-ink-dark);
-	--bg-glow: var(--pack-glow-dark);
-	--gold: color-mix(in oklab, var(--pack-accent-dark) 45%, #ffc65c);
-}
-[data-theme='light'] .theme-pack,
-.theme-pack[data-theme='light'] {
 	--accent: var(--pack-accent-light);
 	--accent-strong: color-mix(in oklab, var(--pack-accent-light) 85%, black);
 	--accent-ink: var(--pack-ink-light);
 	--bg-glow: var(--pack-glow-light);
 	--gold: color-mix(in oklab, var(--pack-accent-light) 45%, #a8780a);
-}
-/* A preview in an explicit mode wins over the page's own mode. */
-.theme-pack[data-theme='dark'] {
-	--accent: var(--pack-accent-dark);
-	--accent-strong: color-mix(in oklab, var(--pack-accent-dark) 85%, white);
-	--accent-ink: var(--pack-ink-dark);
-	--bg-glow: var(--pack-glow-dark);
 }
 /* Previews keep their decorations inside the box instead of covering the page. */
 .pack-preview.pack-preview.list-theme::before,
@@ -279,9 +218,6 @@
 	background-size: cover;
 	background-position: center;
 	opacity: var(--pack-bg-opacity, 0.18);
-}
-[data-theme='oled'] .pack-background {
-	opacity: calc(var(--pack-bg-opacity, 0.18) * 0.6);
 }
 
 /* Hearts */

@@ -15,7 +15,7 @@ export const variables = defineEnvVars({
 		description: 'The public origin (base URL) of the app, e.g. `https://wishlist.example.com`.'
 	},
 	DEFAULT_LANGUAGE: {
-		description: 'Language for visitors who have not picked one: `en` (default) or `nb` (Norwegian).',
+		description: 'Fallback language when a visitor’s browser sends none: `en` (default) or `nb` (Norwegian). Otherwise it is picked from location and browser language (src/lib/server/language.ts).',
 		schema: (value) => (value === 'nb' ? 'nb' : 'en')
 	},
 	BETTER_AUTH_SECRET: {

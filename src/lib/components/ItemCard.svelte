@@ -138,7 +138,7 @@
 	</article>
 {:else if variant === 'tile'}
 	<article
-		class="group relative flex size-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_14px_30px_-16px_rgb(0_0_0/0.7)] transition duration-300 hover:z-10 hover:rotate-0 hover:scale-[1.02] {takenByOthers ? 'opacity-55' : ''}"
+		class="group relative flex size-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_14px_30px_-18px_rgb(60_40_20/0.5)] transition duration-300 hover:z-10 hover:rotate-0 hover:scale-[1.02] {takenByOthers ? 'opacity-55' : ''}"
 		style:rotate="{tilt * 0.6}deg"
 	>
 		<span class="absolute top-2 left-1/2 z-10 size-3 -translate-x-1/2 rounded-full bg-accent shadow-[0_2px_4px_rgb(0_0_0/0.5)] ring-2 ring-white/40"></span>

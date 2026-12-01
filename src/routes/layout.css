@@ -3,79 +3,30 @@
 /* Only devices with a real hover-capable pointer (mouse/trackpad). Touch screens, including
    iPads, never match, so hover-revealed controls stay visible there. */
 @custom-variant mouse (@media (hover: hover) and (pointer: fine));
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, [data-theme='oled'], [data-theme='oled'] *));
-
-:root,
-[data-theme='dark'] {
-	/* Himmelblå: sky-blue accent on blue-tinted neutrals (hue 208). */
-	--bg: #10171e;
-	--bg-glow: #182a39;
-	--surface: #18222a;
-	--surface-2: #212c36;
-	--surface-3: #2a3641;
-	--border: #2e3c48;
-	--text: #eef3f6;
-	--muted: #a8b3bd;
-	--accent: #68b8ff;
-	--accent-strong: #8cc8ff;
-	--accent-ink: #04203a;
-	--gold: #ffc65c;
-	--silver: #cfd6e4;
-	--bronze: #e49a6a;
-	--mint: #5ee0b5;
-	--mint-ink: #0c2a20;
-	--danger: #ff6b6b;
+/* Gavebånd: navy wrapping paper on warm cream, with a red ribbon kept for gift moments
+   (countdowns). The only colour scheme; list themes and theme packs override the accent. */
+:root {
+	--bg: #f4eee2;
+	--bg-glow: #efdcd6;
+	--surface: #fffbf3;
+	--surface-2: #ede5d6;
+	--surface-3: #e2d9c8;
+	--border: #dcd1bd;
+	--text: #1c2230;
+	--muted: #5f6170;
+	--accent: #1d3461;
+	--accent-strong: #142749;
+	--accent-ink: #fffbf3;
+	--ribbon: #b3203a;
+	--gold: #946a12;
+	--silver: #73767f;
+	--bronze: #a2552a;
+	--mint: #2a7259;
+	--mint-ink: #ffffff;
+	--danger: #b42318;
 	--image-bg: #ffffff;
 	--display: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
-	color-scheme: dark;
-}
-
-[data-theme='light'] {
-	--bg: #f5f8fa;
-	--bg-glow: #e1ebf4;
-	--surface: #ffffff;
-	--surface-2: #ebf0f4;
-	--surface-3: #dfe6ec;
-	--border: #d7dee5;
-	--text: #17222b;
-	--muted: #5a6772;
-	--accent: #1a6fb5;
-	--accent-strong: #145a94;
-	--accent-ink: #ffffff;
-	--gold: #c98a12;
-	--silver: #7b8494;
-	--bronze: #b5642f;
-	--mint: #138a65;
-	--mint-ink: #ffffff;
-	--danger: #d33a3a;
-	--image-bg: #ffffff;
 	color-scheme: light;
-}
-
-/* OLED: true black so the pixels switch off, no glows, cards barely lifted off the background. */
-[data-theme='oled'] {
-	--bg: #000000;
-	--bg-glow: #000000;
-	--surface: #0b0d0e;
-	--surface-2: #151719;
-	--surface-3: #1e2124;
-	--border: #212427;
-	--text: #ececef;
-	--muted: #9a9ea3;
-	--accent: #68b8ff;
-	--accent-strong: #8cc8ff;
-	--accent-ink: #04203a;
-	--gold: #ffc65c;
-	--silver: #cfd6e4;
-	--bronze: #e49a6a;
-	--mint: #5ee0b5;
-	--mint-ink: #04150f;
-	--danger: #ff6b6b;
-	--image-bg: #ffffff;
-	color-scheme: dark;
-}
-[data-theme='oled'] body {
-	background: #000;
 }
 
 @theme inline {
@@ -89,6 +40,7 @@
 	--color-accent: var(--accent);
 	--color-accent-strong: var(--accent-strong);
 	--color-accent-ink: var(--accent-ink);
+	--color-ribbon: var(--ribbon);
 	--color-gold: var(--gold);
 	--color-silver: var(--silver);
 	--color-bronze: var(--bronze);
@@ -153,7 +105,7 @@ h3,
 	@apply mb-1 block text-xs font-semibold tracking-wide text-muted uppercase;
 }
 @utility card {
-	@apply rounded-2xl border border-line bg-surface shadow-[0_10px_30px_-18px_rgb(0_0_0/0.6)];
+	@apply rounded-2xl border border-line bg-surface shadow-[0_10px_30px_-20px_rgb(60_40_20/0.45)];
 }
 @utility chip {
 	@apply inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink;

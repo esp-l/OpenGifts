@@ -8,13 +8,12 @@
 	const i18n = useI18n();
 	const t = i18n.t;
 
-	/** A miniature list page in one colour mode, drawn with the same CSS the real page uses. */
+	/** A miniature list page, drawn with the same CSS the real page uses. */
 	let {
 		config,
-		mode,
 		name,
 		background = null
-	}: { config: PackConfig; mode: 'light' | 'dark'; name: string; background?: string | null } = $props();
+	}: { config: PackConfig; name: string; background?: string | null } = $props();
 
 	const style = $derived(
 		Object.entries(packVars(config))
@@ -26,7 +25,6 @@
 <div
 	class="pack-preview list-theme theme-pack has-font deco-{config.decoration} relative isolate overflow-hidden rounded-2xl border border-line bg-bg p-4 text-ink"
 	class:has-body-font={FONT_INFO[config.font].body}
-	data-theme={mode}
 	{style}
 	aria-hidden="true"
 >

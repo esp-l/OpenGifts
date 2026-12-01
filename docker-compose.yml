@@ -9,7 +9,7 @@ services:
     environment:
       # The public address people use, e.g. https://gifts.example.com
       ORIGIN: ${ORIGIN:?set ORIGIN in .env}
-      # Language for visitors who haven't picked one: en or nb
+      # Fallback language when a browser sends none: en or nb (see Languages in the README)
       DEFAULT_LANGUAGE: ${DEFAULT_LANGUAGE:-en}
       # Birthdays and countdowns follow this time zone, e.g. Europe/Oslo
       TZ: ${TZ:-UTC}

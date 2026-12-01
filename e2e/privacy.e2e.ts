@@ -41,10 +41,12 @@ async function login(browser: Browser, username: string, button = 'Logg inn') {
 }
 
 async function createInvite(page: Page, kind: 'join' | 'new_family' = 'join') {
-	await page.goto('/settings');
-	if (kind === 'new_family') await page.getByLabel('Start din egen familie').check();
-	await page.getByRole('button', { name: 'Lag invitasjonslenke' }).click();
-	const link = page.getByLabel('Invitasjonslenke').first();
+	await page.goto('/invite');
+	const section = page.locator('#link');
+	if (kind === 'new_family') await section.getByLabel('En ny familie for seg selv').check();
+	await section.getByRole('button', { name: 'Lag invitasjonslenke' }).click();
+	// The new link shows in a box under the form; older ones are listed below it.
+	const link = section.getByRole('status').getByLabel('Invitasjonslenke');
 	await expect(link).toBeVisible();
 	return new URL(await link.inputValue()).pathname + new URL(await link.inputValue()).search;
 }
@@ -170,7 +172,7 @@ test('a theme pack can be made, applied to a list and seen by the family', async
 	const mor = await login(browser, 'morb');
 	await mor.goto('/u/karib/bryllup');
 	const accent = await mor.locator('.list-theme').evaluate((el) => getComputedStyle(el).getPropertyValue('--accent').trim());
-	expect(accent).toBe('#5cc8d6'); // the default pack's dark-mode accent
+	expect(accent).toBe('#1f7a8c'); // the default pack's accent
 	await mor.screenshot({ path: 'test-results/pack-list.png', fullPage: true });
 });
 
@@ -255,12 +257,15 @@ test('admins add placeholder reservations blind, and help people back in with a 
 
 test('a personal invite is clearly for one person, who is told their Wishlistr was filled in', async ({ browser }) => {
 	const mor = await login(browser, 'mor');
-	await mor.goto('/settings');
-	await mor.getByRole('tab', { name: 'Personlig, med Wishlistr' }).click();
-	await mor.getByLabel('Navnet deres', { exact: true }).fill('Bestefar Per');
-	await expect(mor.getByText('Denne lenken er bare til Bestefar Per. Den virker én gang')).toBeVisible();
-	await expect(mor.getByRole('button', { name: 'Lag personlig invitasjon' })).toBeVisible();
-	await expect(mor.getByLabel('Kan brukes')).toHaveCount(0); // always once
+	await mor.goto('/invite');
+	const personal = mor.locator('#personal');
+	await personal.getByLabel('Navnet deres', { exact: true }).fill('Bestefar Per');
+	await expect(personal.getByText('Bestefar Per blir med i Familien Test.')).toBeVisible();
+	await expect(personal.getByLabel('Kan brukes')).toHaveCount(0); // always once
+	// Without a Wishlistr list it's still a personal, single-use invite.
+	await personal.getByRole('button', { name: 'Lag invitasjon til Bestefar' }).click();
+	await expect(personal.getByText('Send denne bare til Bestefar Per. Den virker én gang.').first()).toBeVisible();
+	await expect(personal.getByText('Brukt 0/1').first()).toBeVisible();
 
 	// The form checks the Wishlistr account online; the test server can't, so the invite is
 	// put straight into the database as the form would have made it.
@@ -273,9 +278,8 @@ test('a personal invite is clearly for one person, who is told their Wishlistr w
 		.run(fam.id, by.id);
 	sqlite.close();
 
-	await mor.goto('/settings');
-	await expect(mor.getByText('Personlig · virker én gang')).toBeVisible();
-	await expect(mor.getByText('Send denne bare til Bestefar Per.')).toBeVisible();
+	await mor.reload();
+	await expect(mor.locator('#personal').getByText('Henter Wishlistr-listen: bestefarper')).toBeVisible();
 
 	const per = await (await browser.newContext()).newPage();
 	await per.goto('/register?invite=personal-e2e');

@@ -8,8 +8,9 @@ neither do signed-out visitors or people outside the family. OpenGifts collects 
 beyond what people enter, has no tracking or ads, and runs on a single small server (a
 Raspberry Pi is plenty).
 
-The interface is available in **English** and **Norwegian**. Each person picks their
-language, and the site default is configurable.
+The interface is available in **English** and **Norwegian**. Visitors in Norway, and anyone
+whose browser prefers Norwegian, get Norwegian; everyone else gets English. Each person can
+switch language, and their choice is remembered.
 
 ## Features
 
@@ -35,8 +36,10 @@ language, and the site default is configurable.
   shared within the family.
 - **Families and groups:** people can belong to several families. Each family only sees its
   own members and their lists; on a list shared by two families, a reservation made by someone
-  from the other family shows as “Reserved by someone” unless they ask for co-givers. Invite links either join someone to your family or let them
-  start their own, and work for people who already have an account too. You can also ask people
+  from the other family shows as “Reserved by someone” unless they ask for co-givers. The **Invite** page has two
+  kinds of invite: a personal one for a single named person (it works once), and a link to
+  share with several people. Either one joins your family or lets them start their own, and
+  works for people who already have an account too. You can also ask people
   from your other families to join a new one; they join once they accept.
 - **Shared lists:** a couple's wedding list can have two owners, visible to both families.
 - **Occasions:** countdowns to birthdays, Christmas Eve and list dates; the next one in the
@@ -45,7 +48,7 @@ language, and the site default is configurable.
   from when wishes were added, never from reservations.
 - **Import from Wishlistr:** bring a wishlist over from wishlistr.com, with a preview first.
   Reservations come along with the reserver's name and comment, still hidden from the owner;
-  anyone in the family can claim one as theirs (“This was me”) or clear it. An invite link can
+  anyone in the family can claim one as theirs (“This was me”) or clear it. A personal invite can
   also carry someone's Wishlistr list, so it's already imported when they sign up and they're
   asked to review it.
 - **Placeholder reservations:** if someone typed in a wish by hand that was already reserved
@@ -55,7 +58,8 @@ language, and the site default is configurable.
 - **Admin dashboard:** every person and family on the site, one-time password links for people
   who are locked out, signing someone out everywhere, managing admins and deleting accounts.
   Admins never see reservations through it.
-- **Light, dark and OLED** colour modes, remembered per device.
+- **One calm look:** warm cream with navy accents. Each list can still pick its own theme
+  (Christmas, birthday, wedding, christening) or a theme pack.
 - **Your data stays yours:** a privacy page explains what is stored. Everyone can download
   their data or delete their account under Settings, and admins can delete an account on
   request. Accounts unused for 5 years are deleted automatically, and names and comments on
@@ -76,7 +80,7 @@ docker compose up -d --build
 Then open the site and create the first account. The first account becomes the **admin** and
 starts the first family. You're taken to **Site setup**, where you enter who runs the site
 and an optional welcome message for new members (you can change it later under Settings).
-Invite everyone else from **Settings → Invite someone**. Admins find the **Admin** dashboard in
+Invite everyone else from **Invite** in the top bar. Admins find the **Admin** dashboard in
 the menu under their name: site setup, everyone on the site, and all families. Admins can make
 other people admins there.
 
@@ -92,7 +96,7 @@ that folder, or run `sqlite3 data/wishlist.db ".backup backup.db"` while it runs
 |---|---|
 | `ORIGIN` | The public address, e.g. `https://gifts.example.com` |
 | `BETTER_AUTH_SECRET` | Random secret for sessions: `openssl rand -base64 32` |
-| `DEFAULT_LANGUAGE` | `en` (default) or `nb`. Used until a visitor picks a language |
+| `DEFAULT_LANGUAGE` | `en` (default) or `nb`. Only used when a visitor's browser gives no language at all; otherwise the language is picked from their location and browser (see Languages) |
 | `TZ` | Time zone for birthdays and countdowns, e.g. `Europe/Oslo` (default `UTC`) |
 | `DATA_DIR` | Where the database and pictures are stored (`/data` in Docker) |
 | `BODY_SIZE_LIMIT` | Maximum upload size (`15M` in Docker) |
@@ -136,6 +140,12 @@ docker compose exec opengifts node scripts/reset-password.mjs kari newpassword #
   Uploaded pictures are re-encoded, and SVG is rejected.
 
 ## Languages
+
+A visitor who hasn't picked a language gets Norwegian if they're in Norway or their browser
+prefers Norwegian over English, and English otherwise. "In Norway" comes from the browser's
+time zone, or from a country header if your proxy adds one (`CF-IPCountry` from Cloudflare,
+`CloudFront-Viewer-Country`, or `X-Country-Code`, e.g. from nginx's GeoIP module). No visitor
+addresses are looked up anywhere. The rules live in `src/lib/server/language.ts`.
 
 All text lives in `src/lib/i18n/messages/`, with English and Norwegian side by side in each
 file. The Norwegian object must have exactly the same keys as the English one, so a missing
