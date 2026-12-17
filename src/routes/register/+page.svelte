@@ -3,12 +3,18 @@
 	import { Download, LoaderCircle, PartyPopper } from '@lucide/svelte';
 	import { USERNAME_PATTERN } from '#lib/username.ts';
 	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
+	import Modal from '#lib/components/Modal.svelte';
 	import { useI18n } from '#lib/i18n/context.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const { t } = useI18n();
 	let busy = $state(false);
+	// Birthday is optional, but leaving it out is asked about once, since the family gets nothing to count down to.
+	let askBirthday = $state(false);
+	let keepSecret = false;
+	let formEl: HTMLFormElement | undefined = $state();
+	let birthdayInput: HTMLInputElement | undefined = $state();
 	const allowed = $derived(data.firstRun || data.inviteValid);
 	const inviter = $derived(data.invitedBy ?? t('auth.someone'));
 	/** First name of the person a personal invite was made for. */
@@ -86,7 +92,13 @@
 		<form
 			method="post"
 			class="card grid gap-4 p-6"
-			use:enhance={() => {
+			bind:this={formEl}
+			use:enhance={({ formData, cancel }) => {
+				if (!String(formData.get('birthday') ?? '').trim() && !keepSecret) {
+					cancel();
+					askBirthday = true;
+					return;
+				}
 				busy = true;
 				return async ({ update }) => {
 					await update({ reset: false });
@@ -122,7 +134,7 @@
 			</label>
 			<label>
 				<span class="label">{t('auth.birthday')} <span class="font-normal normal-case">{t('auth.optional')}</span></span>
-				<input class="input" type="date" name="birthday" value={form?.birthday ?? ''} />
+				<input class="input" type="date" name="birthday" bind:this={birthdayInput} value={form?.birthday ?? ''} />
 				<span class="mt-1 block text-xs text-muted">{t('auth.birthdayHint')}</span>
 			</label>
 			{#if data.startsFamily}
@@ -138,5 +150,27 @@
 				{busy && data.wishlistrUser ? t('auth.importingList') : t('auth.createAccount')}
 			</button>
 		</form>
+		<Modal bind:open={askBirthday} title={t('auth.birthdaySecretTitle')}>
+			<p class="text-sm text-muted">{t('auth.birthdaySecretText')}</p>
+			{#snippet footer()}
+				<button
+					type="button"
+					class="btn-ghost"
+					onclick={() => {
+						keepSecret = true;
+						askBirthday = false;
+						formEl?.requestSubmit();
+					}}>{t('auth.birthdayKeepSecret')}</button
+				>
+				<button
+					type="button"
+					class="btn-primary"
+					onclick={() => {
+						askBirthday = false;
+						setTimeout(() => birthdayInput?.focus());
+					}}>{t('auth.birthdayAdd')}</button
+				>
+			{/snippet}
+		</Modal>
 	{/if}
 </div>

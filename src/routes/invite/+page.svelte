@@ -59,25 +59,23 @@
 <p class="mb-8 max-w-2xl text-muted">{t('invite.intro')}</p>
 
 {#snippet familyPicker(name: string, value: string, set: (v: string) => void)}
-	<fieldset class="grid gap-2">
-		<legend class="label">{t('invite.whichFamily')}</legend>
-		{#each data.families as f (f.id)}
-			<label class="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
-				<input type="radio" {name} value={f.id} checked={value === f.id} onchange={() => set(f.id)} class="mt-1 accent-[var(--accent)]" />
-				<span class="min-w-0">
-					<strong class="flex items-center gap-1.5"><Users size={14} class="shrink-0" /> {f.name}</strong>
-					<span class="block truncate text-xs text-muted">{memberList(f.memberNames)}</span>
-				</span>
-			</label>
-		{/each}
-		<label class="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-sm has-checked:border-accent has-checked:bg-accent/5">
-			<input type="radio" {name} value="new" checked={value === 'new'} onchange={() => set('new')} class="mt-1 accent-[var(--accent)]" />
-			<span>
-				<strong class="flex items-center gap-1.5"><Home size={14} class="shrink-0" /> {t('invite.newFamily')}</strong>
-				<span class="block text-xs text-muted">{t('invite.newFamilyHint')}</span>
-			</span>
-		</label>
-	</fieldset>
+	{@const chosen = data.families.find((f) => f.id === value)}
+	<label>
+		<span class="label">{t('invite.whichFamily')}</span>
+		<select class="input" {name} {value} onchange={(e) => set(e.currentTarget.value)}>
+			{#each data.families as f (f.id)}
+				<option value={f.id}>{f.name}</option>
+			{/each}
+			<option value="new">{t('invite.newFamily')}</option>
+		</select>
+		<span class="mt-1 flex items-center gap-1.5 text-xs text-muted">
+			{#if chosen}
+				<Users size={12} class="shrink-0" /> <span class="truncate">{memberList(chosen.memberNames)}</span>
+			{:else}
+				<Home size={12} class="shrink-0" /> {t('invite.newFamilyHint')}
+			{/if}
+		</span>
+	</label>
 {/snippet}
 
 {#snippet expiry(selected: string)}
@@ -108,7 +106,8 @@
 			<h3 class="mb-3 text-sm font-extrabold">{title}</h3>
 			<ul class="grid gap-2">
 				{#each invites as inv (inv.code)}
-					<li class="grid gap-2 rounded-xl border p-3 text-sm {inv.active ? 'border-line' : 'border-line/50 opacity-50'} {created(personal ? 'personal' : 'link') === inv.code ? 'border-accent! bg-accent/5' : ''}">
+					{@const id = `invite-${inv.code}`}
+					<li class="grid gap-2 rounded-xl border border-line p-3 text-sm {created(personal ? 'personal' : 'link') === inv.code ? 'border-accent! bg-accent/5' : ''}">
 						<div class="min-w-0">
 							{#if inv.forName}<strong class="block">{t('invite.forName', { name: inv.forName })}</strong>{/if}
 							<span class="flex items-center gap-1.5 {inv.forName ? 'text-muted' : 'font-bold'}">
@@ -119,13 +118,9 @@
 							</span>
 							{#if inv.wishlistrUser}<span class="block text-xs text-accent">{t('invite.withList', { username: inv.wishlistrUser })}</span>{/if}
 							<span class="text-xs text-muted">
-								{t('invite.used', { n: inv.uses, max: inv.maxUses })}{#if inv.expiresAt}{t('invite.expiresOn', { date: fmtDate(inv.expiresAt) })}{/if}{#if !inv.active}{t(
-										'invite.inactive'
-									)}{/if}
+								{personal ? t('invite.worksOnce') : t('invite.used', { n: inv.uses, max: inv.maxUses })}{#if inv.expiresAt}{t('invite.expiresOn', { date: fmtDate(inv.expiresAt) })}{:else}{t('invite.noExpiry')}{/if}
 							</span>
 						</div>
-						{#if inv.active}
-							{@const id = `invite-${inv.code}`}
 							{#if inv.forName}<p class="text-xs font-semibold">{t('invite.sendOnlyTo', { name: inv.forName })}</p>{/if}
 							<input {id} class="input py-1.5 font-mono text-xs" readonly value={inviteUrl(inv.code)} aria-label={t('invite.link')} onfocus={(e) => e.currentTarget.select()} />
 							<div class="flex flex-wrap items-center gap-2">
@@ -137,7 +132,6 @@
 									<button class="btn-quiet px-2 py-1.5 text-xs">{t('invite.revoke')}</button>
 								</form>
 							</div>
-						{/if}
 					</li>
 				{/each}
 			</ul>

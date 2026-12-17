@@ -10,7 +10,10 @@ export const load: PageServerLoad = ({ locals }) => {
 	if (!locals.user) redirect(303, '/login?next=/invite');
 	const me = locals.user.id;
 	const now = Date.now();
-	const invites = listInvites(me).map(({ invite: i, familyName }) => ({
+	// Used-up, expired and revoked invites are left out: there's nothing left to do with them.
+	const invites = listInvites(me)
+		.filter(({ invite: i }) => !i.revokedAt && i.uses < i.maxUses && (!i.expiresAt || i.expiresAt.getTime() > now))
+		.map(({ invite: i, familyName }) => ({
 		code: i.code,
 		kind: i.kind,
 		familyName,
@@ -18,8 +21,7 @@ export const load: PageServerLoad = ({ locals }) => {
 		maxUses: i.maxUses,
 		forName: i.forName,
 		wishlistrUser: i.wishlistrUser,
-		expiresAt: i.expiresAt?.getTime() ?? null,
-		active: !i.revokedAt && i.uses < i.maxUses && (!i.expiresAt || i.expiresAt.getTime() > now)
+		expiresAt: i.expiresAt?.getTime() ?? null
 	}));
 	return {
 		families: familiesOf(me).map((f) => ({ id: f.id, name: f.name, memberNames: f.members.map((m) => m.name.split(' ')[0]) })),

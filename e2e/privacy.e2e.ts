@@ -15,6 +15,8 @@ async function register(
 	await page.getByLabel('Passord').fill('passord123');
 	if (opts.family) await page.getByLabel('Navn på familien').fill(opts.family);
 	await page.getByRole('button', { name: 'Opprett konto' }).click();
+	// No birthday given, so they're asked once whether to keep it secret.
+	await page.getByRole('button', { name: 'Ja, hold den hemmelig' }).click();
 	// The very first account sets up the site; everyone then picks a layout.
 	await page.waitForURL(/\/(admin|welcome)/);
 	if (page.url().includes('/admin')) {
@@ -43,7 +45,7 @@ async function login(browser: Browser, username: string, button = 'Logg inn') {
 async function createInvite(page: Page, kind: 'join' | 'new_family' = 'join') {
 	await page.goto('/invite');
 	const section = page.locator('#link');
-	if (kind === 'new_family') await section.getByLabel('En ny familie for seg selv').check();
+	if (kind === 'new_family') await section.getByLabel('Hvilken familie blir de med i?').selectOption('new');
 	await section.getByRole('button', { name: 'Lag invitasjonslenke' }).click();
 	// The new link shows in a box under the form; older ones are listed below it.
 	const link = section.getByRole('status').getByLabel('Invitasjonslenke');
@@ -265,7 +267,7 @@ test('a personal invite is clearly for one person, who is told their Wishlistr w
 	// Without a Wishlistr list it's still a personal, single-use invite.
 	await personal.getByRole('button', { name: 'Lag invitasjon til Bestefar' }).click();
 	await expect(personal.getByText('Send denne bare til Bestefar Per. Den virker én gang.').first()).toBeVisible();
-	await expect(personal.getByText('Brukt 0/1').first()).toBeVisible();
+	await expect(personal.getByText('Virker én gang', { exact: false }).first()).toBeVisible();
 
 	// The form checks the Wishlistr account online; the test server can't, so the invite is
 	// put straight into the database as the form would have made it.

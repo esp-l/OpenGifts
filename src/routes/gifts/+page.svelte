@@ -37,6 +37,7 @@
 	<div>
 		<h1 class="text-3xl font-black">{t('pages.giftsTitle')}</h1>
 		<p class="text-muted">{t('pages.giftsIntro')}</p>
+		{#if total}<p class="mt-1 flex items-center gap-1.5 text-sm text-muted"><Check size={14} class="text-mint" /> {t('pages.boughtHint')}</p>{/if}
 	</div>
 	{#if total}
 		<div class="min-w-48">
@@ -126,7 +127,19 @@
 						<form method="post" action="?/update" use:enhance>
 							<input type="hidden" name="reservationId" value={g.reservationId} />
 							<input type="hidden" name="purchased" value={String(!g.purchased)} />
-							<button class="icon-btn" aria-pressed={g.purchased} title={g.purchased ? t('pages.bought') : t('pages.markBought')}><Check size={16} /></button>
+							<!-- A labelled checkbox-style toggle, so it's clear what the tick does. -->
+							<button
+								class="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors {g.purchased
+									? 'border-mint bg-mint/15 text-mint'
+									: 'border-line text-muted hover:border-mint hover:text-mint'}"
+								aria-pressed={g.purchased}
+								title={g.purchased ? t('pages.unmarkBought') : t('pages.markBought')}
+							>
+								<span class="grid size-4 place-items-center rounded border {g.purchased ? 'border-mint bg-mint text-mint-ink' : 'border-current'}">
+									{#if g.purchased}<Check size={12} strokeWidth={3} />{/if}
+								</span>
+								{g.purchased ? t('pages.bought') : t('pages.markBoughtShort')}
+							</button>
 						</form>
 					{/if}
 					<form

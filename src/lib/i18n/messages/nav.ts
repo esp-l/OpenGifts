@@ -3,7 +3,7 @@ import { defineMessages } from '../core';
 export default defineMessages({
 	en: {
 		myLists: 'My lists',
-		family: 'Family',
+		family: 'Families',
 		myGifts: 'My gifts',
 		invite: 'Invite',
 		addWish: 'Add a wish',
@@ -24,7 +24,7 @@ export default defineMessages({
 	},
 	nb: {
 		myLists: 'Mine lister',
-		family: 'Familien',
+		family: 'Familier',
 		myGifts: 'Mine gaver',
 		invite: 'Inviter',
 		addWish: 'Legg til et ønske',

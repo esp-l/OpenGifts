@@ -12,7 +12,7 @@
 		<span class="hidden shrink-0 font-semibold text-muted sm:inline">{i18n.t('occasion.next')}</span>
 		<span class="min-w-0 truncate sm:overflow-visible sm:whitespace-normal">
 			{#each group.items as o, i (o.kind + o.title + i)}
-				{#if i > 0}<span class="text-muted"> {i18n.t('time.and')} </span>{/if}
+				{#if i > 0}<span class="text-muted">{` ${i18n.t('time.and')} `}</span>{/if}
 				{#if o.href}
 					<a href={o.href} class="font-bold hover:text-accent">{o.emoji} {occasionLabel(o, i18n.lang)}</a>
 				{:else}

@@ -65,6 +65,10 @@ export default defineMessages({
 		birthday: 'Birthday',
 		optional: '(optional)',
 		birthdayHint: 'Your family gets a countdown to your birthday.',
+		birthdaySecretTitle: 'Keep your birthday a secret?',
+		birthdaySecretText: 'Without it, your family gets no countdown or reminder before your birthday. You can add it later under Settings.',
+		birthdayKeepSecret: 'Yes, keep it secret',
+		birthdayAdd: 'Add my birthday',
 		familyName: 'Family name',
 		familyNamePlaceholder: 'The Smiths',
 		createAccount: 'Create account'
@@ -133,6 +137,10 @@ export default defineMessages({
 		birthday: 'Bursdag',
 		optional: '(valgfritt)',
 		birthdayHint: 'Da får familien en nedtelling til bursdagen din.',
+		birthdaySecretTitle: 'Er du sikker på at du vil holde bursdagen din hemmelig?',
+		birthdaySecretText: 'Uten den får ikke familien noen nedtelling eller påminnelse før bursdagen din. Du kan legge den til senere under Innstillinger.',
+		birthdayKeepSecret: 'Ja, hold den hemmelig',
+		birthdayAdd: 'Legg til bursdag',
 		familyName: 'Navn på familien',
 		familyNamePlaceholder: 'Familien Hansen',
 		createAccount: 'Opprett konto'
