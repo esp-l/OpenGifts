@@ -14,7 +14,9 @@
 	type Section = 'personal' | 'link';
 
 	// The "Which family?" choice for each form: a family id, or 'new'.
-	const firstFamily = () => data.families[0]?.id ?? 'new';
+	// Coming from "Add people" on the Families page preselects that family.
+	const wanted = page.url.searchParams.get('family');
+	const firstFamily = () => (data.families.some((f) => f.id === wanted) ? wanted! : (data.families[0]?.id ?? 'new'));
 	let personalFamily = $state(firstFamily());
 	let linkFamily = $state(firstFamily());
 	let forName = $state('');
